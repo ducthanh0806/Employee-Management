@@ -1,0 +1,5 @@
+ALTER TABLE department ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE position ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE department ADD CONSTRAINT uk_department_name UNIQUE (name);
+ALTER TABLE position ADD CONSTRAINT uk_position_name UNIQUE (name);

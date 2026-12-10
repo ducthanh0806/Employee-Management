@@ -1,0 +1,8 @@
+.env
+*.dump
+backend/target/
+backend/data/
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+Thumbs.db
