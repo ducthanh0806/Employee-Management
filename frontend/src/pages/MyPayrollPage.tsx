@@ -127,7 +127,7 @@ export function MyPayrollPage() {
 
             <h3 className="payslip-section-title">{t('payroll.sec1Title')}</h3>
             <div className="table-wrapper" style={{ marginBottom: 16 }}>
-              <table>
+              <table className="table-tabular">
                 <tbody>
                   <tr>
                     <td>{t('payroll.stdHours')}</td>
@@ -168,7 +168,7 @@ export function MyPayrollPage() {
 
             <h3 className="payslip-section-title">{t('payroll.sec2Title')}</h3>
             <div className="table-wrapper" style={{ marginBottom: 16 }}>
-              <table>
+              <table className="table-tabular">
                 <tbody>
                   <tr>
                     <td>{t('payroll.baseSalary')}</td>

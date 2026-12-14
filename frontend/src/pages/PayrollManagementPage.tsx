@@ -346,7 +346,7 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
           />
         }
       >
-        <table>
+        <table className="table-tabular">
           <thead>
               <tr>
                 <SortableHeader label={t('attendance.col.fullName')} field="employee.fullName" sort={sort} onSort={handleSort} />

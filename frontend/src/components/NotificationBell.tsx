@@ -154,14 +154,19 @@ export function NotificationBell() {
     }
   };
 
+  const bellAriaLabel =
+    unreadCount > 0
+      ? t('notifications.bellAriaUnread', { count: unreadCount })
+      : t('notifications.title');
+
   return (
     <div className="notification-bell" ref={containerRef}>
       <button
         type="button"
         className={`btn btn-outlined btn-sm notification-bell-btn ${open ? 'open' : ''}`}
         onClick={handleToggle}
-        title={t('notifications.title')}
-        aria-label={t('notifications.title')}
+        title={bellAriaLabel}
+        aria-label={bellAriaLabel}
         aria-expanded={open}
       >
         <svg
@@ -177,16 +182,21 @@ export function NotificationBell() {
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unreadCount > 0 && (
-          <span className="notification-bell-badge">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
+          <span className="notification-bell-dot" aria-hidden="true" />
         )}
       </button>
 
       {open && (
         <div className="notification-popover" role="dialog" aria-label={t('notifications.title')}>
           <div className="notification-popover-header">
-            <strong>{t('notifications.title')}</strong>
+            <div className="notification-popover-title-group">
+              <strong>{t('notifications.title')}</strong>
+              {unreadCount > 0 && (
+                <span className="badge badge-count notification-unread-count">
+                  {t('notifications.unreadBadge', { count: unreadCount })}
+                </span>
+              )}
+            </div>
             {unreadCount > 0 && (
               <button
                 type="button"

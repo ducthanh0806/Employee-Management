@@ -21,6 +21,7 @@ import { SidebarNav } from './components/SidebarNav';
 import { useAuth } from './context/AuthContext';
 import { useLanguage } from './context/LanguageContext';
 import { readSidebarCollapsed, writeSidebarCollapsed } from './utils/sidebarState';
+import { formatDocumentTitle, resolveRouteTitleKey } from './utils/pageTitle';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { getDefaultRouteForRole, LoginPage } from './pages/LoginPage';
@@ -122,6 +123,12 @@ export function App() {
       contentRef.current.scrollTop = 0;
     }
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const titleKey = resolveRouteTitleKey(location.pathname);
+    const pageTitle = titleKey ? t(titleKey) : null;
+    document.title = formatDocumentTitle(pageTitle, t('app.brand'));
+  }, [location.pathname, t]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

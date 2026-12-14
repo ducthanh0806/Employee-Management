@@ -696,7 +696,7 @@ export function AttendanceDaysTable({
             role="region"
             aria-label={t('attendance.viewList')}
           >
-            <table>
+            <table className="table-tabular">
               <thead>
                 <tr>
                   <SortableHeader label={t('attendance.col.date')} field="date" sort={sort} onSort={handleSort} />

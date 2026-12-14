@@ -457,6 +457,8 @@ const vi: TranslationDict = {
   'attendance.personalNoteHint': 'Ghi chú cá nhân không làm thay đổi ghi chú điều chỉnh công của quản lý và sẽ được lưu thành thông báo nhắc trên hệ thống.',
 
   'notifications.title': 'Thông báo',
+  'notifications.bellAriaUnread': 'Thông báo ({count} chưa đọc)',
+  'notifications.unreadBadge': '{count} chưa đọc',
   'notifications.markAllRead': 'Đánh dấu tất cả đã đọc',
   'notifications.empty': 'Chưa có thông báo nào.',
   'notifications.loadError': 'Không thể tải thông báo.',
@@ -973,6 +975,8 @@ const en: TranslationDict = {
   'attendance.personalNoteHint': 'Personal notes do not overwrite manager attendance adjustment notes and are also saved as a notification reminder.',
 
   'notifications.title': 'Notifications',
+  'notifications.bellAriaUnread': 'Notifications ({count} unread)',
+  'notifications.unreadBadge': '{count} unread',
   'notifications.markAllRead': 'Mark all as read',
   'notifications.empty': 'No notifications yet.',
   'notifications.loadError': 'Unable to load notifications.',
@@ -1473,6 +1477,8 @@ const fr: TranslationDict = {
   'attendance.personalNoteHint': 'Les notes personnelles ne modifient pas les notes d’ajustement du responsable et sont aussi enregistrées comme rappel.',
 
   'notifications.title': 'Notifications',
+  'notifications.bellAriaUnread': 'Notifications ({count} non lues)',
+  'notifications.unreadBadge': '{count} non lues',
   'notifications.markAllRead': 'Tout marquer comme lu',
   'notifications.empty': 'Aucune notification.',
   'notifications.loadError': 'Impossible de charger les notifications.',
@@ -1972,6 +1978,8 @@ const zh: TranslationDict = {
   'attendance.personalNoteHint': '个人备注不会覆盖管理员的考勤调整备注，并会同步保存为系统提醒通知。',
 
   'notifications.title': '通知',
+  'notifications.bellAriaUnread': '通知（{count} 条未读）',
+  'notifications.unreadBadge': '{count} 未读',
   'notifications.markAllRead': '全部标为已读',
   'notifications.empty': '暂无通知。',
   'notifications.loadError': '无法加载通知。',
@@ -2471,6 +2479,8 @@ const ja: TranslationDict = {
   'attendance.personalNoteHint': '個人メモは管理者の勤怠修正メモを上書きせず、システム通知としても保存されます。',
 
   'notifications.title': '通知',
+  'notifications.bellAriaUnread': '通知（未読 {count} 件）',
+  'notifications.unreadBadge': '{count} 件未読',
   'notifications.markAllRead': 'すべて既読にする',
   'notifications.empty': '通知はありません。',
   'notifications.loadError': '通知を読み込めません。',

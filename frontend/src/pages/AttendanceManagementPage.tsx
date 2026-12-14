@@ -313,7 +313,7 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
           />
         }
       >
-        <table>
+        <table className="table-tabular">
           <thead>
               <tr>
                 <SortableHeader label={t('attendance.col.fullName')} field="fullName" sort={sort} onSort={handleSort} />
