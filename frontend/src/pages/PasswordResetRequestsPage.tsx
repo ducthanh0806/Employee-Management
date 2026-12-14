@@ -5,7 +5,9 @@ import { fetchPasswordResetRequests, resetPasswordByRequest } from '../api/passw
 import { CustomSelect } from '../components/CustomSelect';
 import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
+import { KeyRoundIcon } from '../components/ActionIcons';
 import { PaginationBar } from '../components/PaginationBar';
+import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import { TempPasswordModal } from '../components/TempPasswordModal';
 import { formatDateTime } from '../utils/dateFormat';
@@ -216,23 +218,26 @@ export function PasswordResetRequestsPage() {
                         </span>
                       </td>
                       <td>
-                        <div className="actions">
-                          {canReset ? (
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={() => setSelectedRequest(item)}
-                            >
-                              {t('pwdRequests.resetBtn')}
-                            </button>
-                          ) : item.status === 'COMPLETED' && item.processedByName ? (
-                            <span className="helper-note">
-                              {t('pwdRequests.processedBy', { name: item.processedByName })}
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </div>
+                        {canReset ? (
+                          <RowActions
+                            ariaLabel={t('pwdRequests.colActions')}
+                            actions={[
+                              {
+                                key: 'reset',
+                                label: `${t('pwdRequests.resetBtn')}: ${item.fullName}`,
+                                icon: <KeyRoundIcon />,
+                                variant: 'primary',
+                                onClick: () => setSelectedRequest(item),
+                              },
+                            ]}
+                          />
+                        ) : item.status === 'COMPLETED' && item.processedByName ? (
+                          <span className="helper-note">
+                            {t('pwdRequests.processedBy', { name: item.processedByName })}
+                          </span>
+                        ) : (
+                          <span className="row-actions-empty">—</span>
+                        )}
                       </td>
                     </tr>
                   );

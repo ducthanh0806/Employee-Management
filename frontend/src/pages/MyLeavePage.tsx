@@ -23,7 +23,9 @@ import { DatePicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
 import { DataTableCard, PageScrollContainer } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
+import { XIcon } from '../components/ActionIcons';
 import { PaginationBar } from '../components/PaginationBar';
+import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import {
   DEFAULT_PAGE_SIZE,
@@ -662,20 +664,28 @@ export function MyLeavePage() {
                       )}
                     </td>
                     <td>
-                      <div className="actions">
-                        {canCancelItem(item) ? (
-                          <button
-                            type="button"
-                            className="btn btn-danger-outline btn-sm"
-                            disabled={cancellingId === item.id}
-                            onClick={() => setCancelTarget(item)}
-                          >
-                            {cancellingId === item.id ? t('leave.cancelling') : t('leave.cancelBtn')}
-                          </button>
-                        ) : (
-                          '—'
-                        )}
-                      </div>
+                      <RowActions
+                        ariaLabel={t('common.actions')}
+                        actions={
+                          canCancelItem(item)
+                            ? [
+                                {
+                                  key: 'cancel',
+                                  label:
+                                    cancellingId === item.id
+                                      ? t('leave.cancelling')
+                                      : `${t('leave.cancelBtn')}: ${formatLeaveRange(item)}`,
+                                  icon: <XIcon />,
+                                  variant: 'danger',
+                                  disabled: cancellingId === item.id,
+                                  disabledReason:
+                                    cancellingId === item.id ? t('leave.cancelling') : undefined,
+                                  onClick: () => setCancelTarget(item),
+                                },
+                              ]
+                            : []
+                        }
+                      />
                     </td>
                   </tr>
                 ))

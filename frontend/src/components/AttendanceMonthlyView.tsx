@@ -11,7 +11,9 @@ import type {
   AttendanceDayState,
   AttendanceMonthlySummary,
 } from '../types/attendance';
+import { PencilIcon, PlusIcon } from './ActionIcons';
 import { PaginationBar } from './PaginationBar';
+import { RowActions } from './RowActions';
 import { SortableHeader } from './SortableHeader';
 import {
   DEFAULT_PAGE_SIZE,
@@ -819,19 +821,21 @@ export function AttendanceDaysTable({
                         </td>
                         {canAdjust && (
                           <td>
-                            <div className="actions">
-                              {adjustable ? (
-                                <button
-                                  type="button"
-                                  className="btn btn-outlined btn-sm"
-                                  onClick={() => onAdjust(day)}
-                                >
-                                  {rec ? t('attendance.editDay') : t('attendance.addDay')}
-                                </button>
-                              ) : (
-                                '—'
-                              )}
-                            </div>
+                            <RowActions
+                              ariaLabel={t('common.actions')}
+                              actions={
+                                adjustable
+                                  ? [
+                                      {
+                                        key: 'adjust',
+                                        label: `${rec ? t('attendance.editDay') : t('attendance.addDay')}: ${formatDate(day.date)}`,
+                                        icon: rec ? <PencilIcon /> : <PlusIcon />,
+                                        onClick: () => onAdjust(day),
+                                      },
+                                    ]
+                                  : []
+                              }
+                            />
                           </td>
                         )}
                       </tr>

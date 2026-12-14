@@ -16,7 +16,9 @@ import {
   AttendanceSummaryCards,
   formatMinutesToHours,
 } from '../components/AttendanceMonthlyView';
+import { EyeIcon } from '../components/ActionIcons';
 import { PaginationBar } from '../components/PaginationBar';
+import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import { formatMonthYear } from '../utils/dateFormat';
 import {
@@ -417,17 +419,17 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
                         </div>
                       </td>
                       <td>
-                        <div className="actions">
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            title={`${t('attendance.detailBtn')}: ${row.fullName} (${formatMonthYear(year, month)})`}
-                            aria-label={`${t('attendance.detailBtn')} ${row.fullName}`}
-                            onClick={() => openEmployeeDetail(row.employeeId)}
-                          >
-                            {t('attendance.detailBtn')}
-                          </button>
-                        </div>
+                        <RowActions
+                          ariaLabel={t('common.actions')}
+                          actions={[
+                            {
+                              key: 'detail',
+                              label: `${t('attendance.detailBtn')}: ${row.fullName} (${formatMonthYear(year, month)})`,
+                              icon: <EyeIcon />,
+                              onClick: () => openEmployeeDetail(row.employeeId),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
