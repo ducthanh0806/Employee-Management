@@ -47,6 +47,24 @@ function getCurrentMonthValue(): string {
   return `${y}-${m}`;
 }
 
+const MONTH_NOTICE_STORAGE_PREFIX = 'payroll_month_notice_dismissed_';
+
+function readMonthNoticeDismissed(monthKey: string): boolean {
+  try {
+    return sessionStorage.getItem(`${MONTH_NOTICE_STORAGE_PREFIX}${monthKey}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeMonthNoticeDismissed(monthKey: string): void {
+  try {
+    sessionStorage.setItem(`${MONTH_NOTICE_STORAGE_PREFIX}${monthKey}`, '1');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 interface PayrollManagementPageProps {
   departments: Department[];
 }
@@ -78,6 +96,9 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
   const [editingRecord, setEditingRecord] = useState<PayrollRecord | null>(null);
   const [finalizeTarget, setFinalizeTarget] = useState<PayrollRecord | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState<boolean>(() =>
+    readMonthNoticeDismissed(currentMonthValue),
+  );
 
   const [yearStr, monthStr] = monthValue.split('-');
   const year = Number(yearStr);
@@ -136,7 +157,13 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
     setError(null);
     setSuccessMsg(null);
     setMonthValue(nextMonth);
+    setNoticeDismissed(readMonthNoticeDismissed(nextMonth));
     setPage(0);
+  };
+
+  const handleDismissMonthNotice = () => {
+    setNoticeDismissed(true);
+    writeMonthNoticeDismissed(monthValue);
   };
 
   const handleCalculate = async () => {
@@ -280,26 +307,38 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
             }}
           />
         </div>
-        {!isSelectedMonthEnded && (
-          <div className="callout-warning" role="status">
-            <svg
-              className="callout-warning-icon"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span>{t('payroll.monthNotEnded', { month, year })}</span>
-          </div>
-        )}
       </div>
+
+      {!isSelectedMonthEnded && !noticeDismissed && (
+        <div className="callout-warning callout-warning-slim" role="status">
+          <svg
+            className="callout-warning-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span className="callout-warning-text">
+            {t('payroll.monthNotEnded', { month, year })}
+          </span>
+          <button
+            type="button"
+            className="callout-warning-close"
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            onClick={handleDismissMonthNotice}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {error && <div className="alert-error">{error}</div>}
       {successMsg && <div className="alert-success">{successMsg}</div>}

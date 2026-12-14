@@ -5231,6 +5231,59 @@ td {
   margin-top: 1px;
 }
 
+.callout-warning-slim {
+  margin-top: 0;
+  margin-bottom: 10px;
+  padding: 5px 12px;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.callout-warning-slim .callout-warning-icon {
+  margin-top: 0;
+}
+
+.callout-warning-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.callout-warning-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.callout-warning-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+:root[data-theme='dark'] .callout-warning-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 768px) {
+  .callout-warning-text {
+    white-space: normal;
+  }
+}
+
 .summary-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -5497,6 +5550,7 @@ td {
 
 .list-page-layout > .header,
 .list-page-layout > .card:not(.data-table-card),
+.list-page-layout > .callout-warning,
 .list-page-layout > .alert-error,
 .list-page-layout > .alert-success,
 .list-page-layout > .alert-warning,
