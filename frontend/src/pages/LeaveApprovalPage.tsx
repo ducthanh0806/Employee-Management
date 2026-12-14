@@ -16,6 +16,7 @@ import {
   getTodayIsoInVn,
 } from '../components/LeaveHelpers';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { PaginationBar } from '../components/PaginationBar';
 import { RowActions } from '../components/RowActions';
@@ -244,7 +245,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
   };
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>
           {t('leave.approvalTitle')}
@@ -343,10 +344,24 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
         </div>
       )}
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={t('leave.approvalTitle')}
+        scrollResetKey={`${page}-${pageSize}-${effectiveDeptId}-${status}-${leaveType}-${keyword}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('leave.unitRequest')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <th className="table-checkbox-col">
                   <input
@@ -467,21 +482,9 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('leave.unitRequest')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {reviewModal && (
         <div className="modal-backdrop">
@@ -583,6 +586,6 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
         onConfirm={handleConfirmRevoke}
         onCancel={() => setRevokeTarget(null)}
       />
-    </div>
+    </ListPageLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 
 export interface RowActionItem {
@@ -29,31 +30,75 @@ export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsPro
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inTrigger = containerRef.current?.contains(target) ?? false;
+      const inMenu = menuRef.current?.contains(target) ?? false;
+      if (!inTrigger && !inMenu) {
         setOpen(false);
       }
     };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.stopPropagation();
         setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        setOpen(false);
+        return;
+      }
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const menuEl = menuRef.current;
+        if (!menuEl) return;
+        const buttons = Array.from(
+          menuEl.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
+        );
+        if (buttons.length === 0) return;
+        event.preventDefault();
+        const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const nextIndex =
+          event.key === 'ArrowDown'
+            ? currentIndex < 0
+              ? 0
+              : (currentIndex + 1) % buttons.length
+            : currentIndex <= 0
+              ? buttons.length - 1
+              : currentIndex - 1;
+        buttons[nextIndex]?.focus();
       }
     };
-    const handleScroll = () => {
+
+    const handleScroll = (event: Event) => {
+      const target = event.target as Node | null;
+      if (menuRef.current && target && menuRef.current.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    };
+
+    const handleResize = () => {
       setOpen(false);
     };
 
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
     return () => {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
     };
   }, [open]);
 
@@ -65,10 +110,14 @@ export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsPro
     if (!open && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       const menuWidth = 188;
-      const estimatedHeight = items.length * 36 + 16;
+      const hasDivider =
+        items.some((item) => !item.danger) && items.some((item) => item.danger);
+      const estimatedHeight = items.length * 36 + (hasDivider ? 10 : 0) + 16;
       const spaceBelow = window.innerHeight - rect.bottom;
       const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
-      const top = openUp ? Math.max(8, rect.top - estimatedHeight - 4) : rect.bottom + 4;
+      const top = openUp
+        ? Math.max(8, rect.top - estimatedHeight - 4)
+        : Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - estimatedHeight - 8));
       const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
       setCoords({ top, left });
     }
@@ -78,6 +127,58 @@ export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsPro
   const primaryVariant = primary?.variant ?? 'secondary';
   const safeItems = items.filter((item) => !item.danger);
   const dangerItems = items.filter((item) => item.danger);
+
+  const dropdownMenu =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={menuRef}
+            className="row-action-dropdown"
+            role="menu"
+            style={{ top: coords.top, left: coords.left }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {safeItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitem"
+                className="row-action-dropdown-item"
+                disabled={item.disabled}
+                title={item.title ?? item.label}
+                aria-label={item.label}
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+            {safeItems.length > 0 && dangerItems.length > 0 && (
+              <div className="row-action-divider" role="separator" />
+            )}
+            {dangerItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitem"
+                className="row-action-dropdown-item is-danger"
+                disabled={item.disabled}
+                title={item.title ?? item.label}
+                aria-label={item.label}
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <div ref={containerRef} className="row-actions">
@@ -118,51 +219,7 @@ export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsPro
             </svg>
           </button>
 
-          {open && (
-            <div
-              className="row-action-dropdown"
-              role="menu"
-              style={{ top: coords.top, left: coords.left }}
-            >
-              {safeItems.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="menuitem"
-                  className="row-action-dropdown-item"
-                  disabled={item.disabled}
-                  title={item.title ?? item.label}
-                  aria-label={item.label}
-                  onClick={() => {
-                    setOpen(false);
-                    item.onClick();
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-              {safeItems.length > 0 && dangerItems.length > 0 && (
-                <div className="row-action-divider" role="separator" />
-              )}
-              {dangerItems.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="menuitem"
-                  className="row-action-dropdown-item is-danger"
-                  disabled={item.disabled}
-                  title={item.title ?? item.label}
-                  aria-label={item.label}
-                  onClick={() => {
-                    setOpen(false);
-                    item.onClick();
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {dropdownMenu}
         </>
       )}
     </div>

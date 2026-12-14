@@ -11,6 +11,7 @@ import { formatMinutesToHours } from '../components/AttendanceMonthlyView';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MonthPicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { PaginationBar } from '../components/PaginationBar';
@@ -213,7 +214,7 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
   }, [rows]);
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>{t('payroll.mgmtTitle')}</h1>
         <div className="actions">
@@ -328,10 +329,25 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
         </div>
       )}
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={t('payroll.mgmtTitle')}
+        stickyFirstCol
+        scrollResetKey={`${page}-${pageSize}-${monthValue}-${keyword}-${departmentId}-${statusFilter}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('payroll.unitRecord')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('attendance.col.fullName')} field="employee.fullName" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('payroll.paidHours')} field="paidRegularMinutes" sort={sort} onSort={handleSort} className="col-num" />
@@ -477,21 +493,9 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
                   </tr>
                 </>
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('payroll.unitRecord')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {editingRecord && (
         <PayrollEditModal
@@ -534,6 +538,6 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
         onConfirm={handleConfirmFinalize}
         onCancel={() => setFinalizeTarget(null)}
       />
-    </div>
+    </ListPageLayout>
   );
 }

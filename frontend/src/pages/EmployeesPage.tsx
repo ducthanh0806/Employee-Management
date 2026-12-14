@@ -11,6 +11,7 @@ import {
 } from '../api/employeeApi';
 import { CustomSelect } from '../components/CustomSelect';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmployeeDetailModal } from '../components/EmployeeDetailModal';
 import { EmployeeFormModal } from '../components/EmployeeFormModal';
 import { EmptyState } from '../components/EmptyState';
@@ -234,7 +235,7 @@ export function EmployeesPage({
   };
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>
           {t('employees.title')}
@@ -353,10 +354,24 @@ export function EmployeesPage({
           </div>
         )}
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={t('employees.title')}
+        scrollResetKey={`${page}-${pageSize}-${keyword}-${departmentId}-${status}-${roleFilter}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('employees.unit')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('employees.col.name')} field="fullName" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('employees.col.dept')} field="department.name" sort={sort} onSort={handleSort} />
@@ -483,21 +498,9 @@ export function EmployeesPage({
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('employees.unit')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {detailEmployee && (
         <EmployeeDetailModal employee={detailEmployee} onClose={() => setDetailEmployee(null)} />
@@ -556,6 +559,6 @@ export function EmployeesPage({
         onConfirm={handleConfirmStatusChange}
         onCancel={() => setStatusDialog(null)}
       />
-    </div>
+    </ListPageLayout>
   );
 }

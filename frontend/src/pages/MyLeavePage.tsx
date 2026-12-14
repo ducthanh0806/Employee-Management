@@ -21,6 +21,7 @@ import {
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatePicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, PageScrollContainer } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { PaginationBar } from '../components/PaginationBar';
 import { SortableHeader } from '../components/SortableHeader';
@@ -309,7 +310,7 @@ export function MyLeavePage() {
   const totalElements = data?.requests.totalElements ?? 0;
 
   return (
-    <div>
+    <PageScrollContainer>
       <div className="header">
         <h1>{t('leave.myTitle')}</h1>
       </div>
@@ -545,48 +546,65 @@ export function MyLeavePage() {
         </div>
       )}
 
-      <div className="card">
-        <div className="attendance-today-header">
-          <h2>{t('leave.listTitle')}</h2>
-          <div className="filters">
-            <CustomSelect
-              value={filterStatus}
-              ariaLabel={t('common.allStatuses')}
-              options={[
-                { value: '', label: t('common.allStatuses') },
-                { value: 'PENDING', label: t('leave.status.PENDING') },
-                { value: 'APPROVED', label: t('leave.status.APPROVED') },
-                { value: 'REJECTED', label: t('leave.status.REJECTED') },
-                { value: 'CANCELLED', label: t('leave.status.CANCELLED') },
-              ]}
-              onChange={(val) => {
-                setFilterStatus(val as LeaveStatus | '');
-                setPage(0);
-              }}
-            />
-            <CustomSelect
-              value={filterType}
-              ariaLabel={t('leave.allTypes')}
-              options={[
-                { value: '', label: t('leave.allTypes') },
-                { value: 'ANNUAL', label: t('leave.type.ANNUAL') },
-                { value: 'SICK', label: t('leave.type.SICK') },
-                { value: 'UNPAID', label: t('leave.type.UNPAID') },
-                { value: 'LATE_ARRIVAL', label: t('leave.type.LATE_ARRIVAL') },
-                { value: 'EARLY_DEPARTURE', label: t('leave.type.EARLY_DEPARTURE') },
-                { value: 'EMERGENCY', label: t('leave.type.EMERGENCY') },
-              ]}
-              onChange={(val) => {
-                setFilterType(val as LeaveType | '');
-                setPage(0);
-              }}
-            />
+      <DataTableCard
+        embedded
+        stickyLastCol={false}
+        ariaLabel={t('leave.listTitle')}
+        scrollResetKey={`${page}-${pageSize}-${filterStatus}-${filterType}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        header={
+          <div className="attendance-today-header">
+            <h2>{t('leave.listTitle')}</h2>
+            <div className="filters">
+              <CustomSelect
+                value={filterStatus}
+                ariaLabel={t('common.allStatuses')}
+                options={[
+                  { value: '', label: t('common.allStatuses') },
+                  { value: 'PENDING', label: t('leave.status.PENDING') },
+                  { value: 'APPROVED', label: t('leave.status.APPROVED') },
+                  { value: 'REJECTED', label: t('leave.status.REJECTED') },
+                  { value: 'CANCELLED', label: t('leave.status.CANCELLED') },
+                ]}
+                onChange={(val) => {
+                  setFilterStatus(val as LeaveStatus | '');
+                  setPage(0);
+                }}
+              />
+              <CustomSelect
+                value={filterType}
+                ariaLabel={t('leave.allTypes')}
+                options={[
+                  { value: '', label: t('leave.allTypes') },
+                  { value: 'ANNUAL', label: t('leave.type.ANNUAL') },
+                  { value: 'SICK', label: t('leave.type.SICK') },
+                  { value: 'UNPAID', label: t('leave.type.UNPAID') },
+                  { value: 'LATE_ARRIVAL', label: t('leave.type.LATE_ARRIVAL') },
+                  { value: 'EARLY_DEPARTURE', label: t('leave.type.EARLY_DEPARTURE') },
+                  { value: 'EMERGENCY', label: t('leave.type.EMERGENCY') },
+                ]}
+                onChange={(val) => {
+                  setFilterType(val as LeaveType | '');
+                  setPage(0);
+                }}
+              />
+            </div>
           </div>
-        </div>
-
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+        }
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('leave.unitRequest')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('leave.typeLabel')} field="leaveType" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('leave.col.time')} field="startDate" sort={sort} onSort={handleSort} />
@@ -662,21 +680,9 @@ export function MyLeavePage() {
                   </tr>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('leave.unitRequest')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       <ConfirmDialog
         open={cancelTarget !== null}
@@ -699,6 +705,6 @@ export function MyLeavePage() {
         onConfirm={handleConfirmCancel}
         onCancel={() => setCancelTarget(null)}
       />
-    </div>
+    </PageScrollContainer>
   );
 }

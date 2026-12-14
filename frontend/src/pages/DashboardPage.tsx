@@ -170,7 +170,7 @@ export function DashboardPage() {
   }, [data]);
 
   return (
-    <div className="dash-page">
+    <div className="dash-page page-scroll-content">
       <div className="dash-header">
         <div className="dash-title-group">
           <h1>{t('dashboard.title')}</h1>

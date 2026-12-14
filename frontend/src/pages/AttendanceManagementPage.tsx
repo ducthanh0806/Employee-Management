@@ -8,6 +8,7 @@ import { ApiException } from '../api/employeeApi';
 import { AttendanceManualModal } from '../components/AttendanceManualModal';
 import { MonthPicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import {
@@ -197,7 +198,7 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
   }, [rows]);
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>
           {t('attendance.mgmtTitle')}
@@ -295,10 +296,25 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
         </div>
       </div>
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={t('attendance.mgmtTitle')}
+        stickyFirstCol
+        scrollResetKey={`${page}-${pageSize}-${monthValue}-${keyword}-${effectiveDeptId}-${status}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('employees.unit')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('attendance.col.fullName')} field="fullName" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('attendance.col.empStatus')} field="status" sort={sort} onSort={handleSort} />
@@ -417,21 +433,9 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('employees.unit')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {(detailLoading || selectedMonthly) && (
         <div
@@ -511,6 +515,6 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
           onSuccess={loadSummary}
         />
       )}
-    </div>
+    </ListPageLayout>
   );
 }

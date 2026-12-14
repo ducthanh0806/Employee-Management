@@ -3,6 +3,7 @@ import { ApiException } from '../api/employeeApi';
 import { emitNotificationsRefresh } from '../api/notificationApi';
 import { fetchPasswordResetRequests, resetPasswordByRequest } from '../api/passwordApi';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { PaginationBar } from '../components/PaginationBar';
 import { SortableHeader } from '../components/SortableHeader';
@@ -115,7 +116,7 @@ export function PasswordResetRequestsPage() {
   };
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>{t('pwdRequests.title')}</h1>
       </div>
@@ -141,10 +142,24 @@ export function PasswordResetRequestsPage() {
 
       {error && <div className="alert-error">{error}</div>}
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={t('pwdRequests.title')}
+        scrollResetKey={`${page}-${pageSize}-${status}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('pwdRequests.unit')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader
                   label={t('pwdRequests.colCode')}
@@ -223,21 +238,9 @@ export function PasswordResetRequestsPage() {
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={page}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('pwdRequests.unit')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {selectedRequest && (
         <TempPasswordModal
@@ -247,6 +250,6 @@ export function PasswordResetRequestsPage() {
           onClose={() => setSelectedRequest(null)}
         />
       )}
-    </div>
+    </ListPageLayout>
   );
 }

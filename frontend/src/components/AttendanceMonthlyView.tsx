@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { formatDate } from '../utils/dateFormat';
@@ -224,6 +224,7 @@ export function AttendanceDaysTable({
   const [savingPersonalNote, setSavingPersonalNote] = useState(false);
   const [personalNoteError, setPersonalNoteError] = useState<string | null>(null);
   const [personalNoteFeedback, setPersonalNoteFeedback] = useState<string | null>(null);
+  const listScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (initialSelectedDate && days.some((d) => d.date === initialSelectedDate)) {
@@ -349,6 +350,12 @@ export function AttendanceDaysTable({
     setPageSize(nextSize);
     setPage(0);
   };
+
+  useEffect(() => {
+    if (viewMode === 'list' && listScrollRef.current) {
+      listScrollRef.current.scrollTop = 0;
+    }
+  }, [viewMode, safePage, pageSize, sort]);
 
   const selectedRec = effectiveSelectedDay?.record ?? null;
   const selectedAdjustable =
@@ -682,7 +689,13 @@ export function AttendanceDaysTable({
         </>
       ) : (
         <>
-          <div className={canAdjust ? 'table-wrapper table-wrapper-sticky' : 'table-wrapper'}>
+          <div
+            ref={listScrollRef}
+            className={`${canAdjust ? 'table-wrapper table-wrapper-sticky' : 'table-wrapper table-wrapper-sticky table-no-sticky-last-col'} data-table-scroll attendance-days-scroll`}
+            tabIndex={0}
+            role="region"
+            aria-label={t('attendance.viewList')}
+          >
             <table>
               <thead>
                 <tr>

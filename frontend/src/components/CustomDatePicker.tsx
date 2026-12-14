@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import type { Language } from '../i18n/translations';
 import { formatDate, formatMonthYear } from '../utils/dateFormat';
@@ -161,45 +162,78 @@ function parseIsoDate(value: string): { year: number; month: number; day: number
 function useDismissPopover(
   open: boolean,
   wrapperRef: RefObject<HTMLDivElement | null>,
+  popoverRef: RefObject<HTMLDivElement | null>,
+  triggerRef: RefObject<HTMLButtonElement | null>,
   onClose: () => void,
 ) {
   useEffect(() => {
     if (!open) return;
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inWrapper = wrapperRef.current?.contains(target) ?? false;
+      const inPopover = popoverRef.current?.contains(target) ?? false;
+      if (!inWrapper && !inPopover) {
         onClose();
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.stopPropagation();
         onClose();
+        triggerRef.current?.focus();
       }
+    };
+
+    const handleScroll = (event: Event) => {
+      const target = event.target as Node | null;
+      if (popoverRef.current && target && popoverRef.current.contains(target)) {
+        return;
+      }
+      onClose();
+    };
+
+    const handleResize = () => {
+      onClose();
     };
 
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
     return () => {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
     };
-  }, [open, wrapperRef, onClose]);
+  }, [open, wrapperRef, popoverRef, triggerRef, onClose]);
 }
 
-function computePopoverPlacement(
+function computeFixedPopoverPosition(
   el: HTMLElement | null,
   estimatedHeight: number,
   estimatedWidth: number,
-): { openUp: boolean; alignRight: boolean } {
-  if (!el) return { openUp: false, alignRight: false };
+): { top: number; left: number } {
+  if (!el || typeof window === 'undefined') return { top: 8, left: 8 };
   const rect = el.getBoundingClientRect();
   const spaceBelow = window.innerHeight - rect.bottom;
   const spaceAbove = rect.top;
   const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
-  const alignRight =
-    rect.left + estimatedWidth > window.innerWidth - 12 && rect.right - estimatedWidth >= 12;
-  return { openUp, alignRight };
+  const top = openUp
+    ? Math.max(8, rect.top - estimatedHeight - 6)
+    : Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - estimatedHeight - 8));
+  const left = Math.max(
+    8,
+    Math.min(
+      rect.left + estimatedWidth > window.innerWidth - 8
+        ? rect.right - estimatedWidth
+        : rect.left,
+      window.innerWidth - estimatedWidth - 8,
+    ),
+  );
+  return { top, left };
 }
 
 function CalendarIcon() {
@@ -294,10 +328,12 @@ export function MonthPicker({
   const [view, setView] = useState<'months' | 'years'>('months');
   const [displayYear, setDisplayYear] = useState(parsed.year);
   const [yearRangeStart, setYearRangeStart] = useState(() => Math.floor(parsed.year / 12) * 12);
-  const [placement, setPlacement] = useState({ openUp: false, alignRight: false });
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissPopover(open, wrapperRef, () => setOpen(false));
+  useDismissPopover(open, wrapperRef, popoverRef, triggerRef, () => setOpen(false));
 
   const isMonthDisabled = (ym: string) => Boolean((min && ym < min) || (max && ym > max));
   const isYearDisabled = (y: number) =>
@@ -306,7 +342,7 @@ export function MonthPicker({
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
-      setPlacement(computePopoverPlacement(wrapperRef.current, 300, 280));
+      setCoords(computeFixedPopoverPosition(wrapperRef.current, 300, 280));
       setDisplayYear(parsed.year);
       setYearRangeStart(Math.floor(parsed.year / 12) * 12);
       setView('months');
@@ -317,9 +353,143 @@ export function MonthPicker({
   const displayLabel = value ? locale.formatMonth(parsed.year, parsed.month) : '';
   const thisMonthDisabled = isMonthDisabled(currentYm);
 
+  const monthPopover =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={popoverRef}
+            className="custom-picker-popover custom-picker-popover-portal"
+            role="dialog"
+            aria-label={ariaLabel}
+            style={{ top: coords.top, left: coords.left }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="custom-picker-header">
+              <button
+                type="button"
+                className="custom-picker-nav-btn"
+                onClick={() => {
+                  if (view === 'months') {
+                    setDisplayYear((y) => y - 1);
+                  } else {
+                    setYearRangeStart((s) => s - 12);
+                  }
+                }}
+              >
+                <ChevronLeftIcon />
+              </button>
+
+              <button
+                type="button"
+                className="custom-picker-title-btn"
+                onClick={() => {
+                  if (view === 'months') {
+                    setYearRangeStart(Math.floor(displayYear / 12) * 12);
+                    setView('years');
+                  } else {
+                    setView('months');
+                  }
+                }}
+              >
+                {view === 'months' ? displayYear : `${yearRangeStart} – ${yearRangeStart + 11}`}
+              </button>
+
+              <button
+                type="button"
+                className="custom-picker-nav-btn"
+                onClick={() => {
+                  if (view === 'months') {
+                    setDisplayYear((y) => y + 1);
+                  } else {
+                    setYearRangeStart((s) => s + 12);
+                  }
+                }}
+              >
+                <ChevronRightIcon />
+              </button>
+            </div>
+
+            {view === 'months' ? (
+              <div className="custom-picker-month-grid">
+                {locale.monthsShort.map((label, idx) => {
+                  const m = idx + 1;
+                  const ym = toYearMonth(displayYear, m);
+                  const isSelected = ym === value;
+                  const isCurrent = ym === currentYm;
+                  const itemDisabled = isMonthDisabled(ym);
+                  return (
+                    <button
+                      key={ym}
+                      type="button"
+                      disabled={itemDisabled}
+                      className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
+                        isCurrent ? ' today' : ''
+                      }`}
+                      onClick={() => {
+                        if (itemDisabled) return;
+                        onChange(ym);
+                        setOpen(false);
+                        triggerRef.current?.focus();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="custom-picker-month-grid">
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const y = yearRangeStart + idx;
+                  const isSelected = y === parsed.year;
+                  const isCurrent = y === currentYear;
+                  const itemDisabled = isYearDisabled(y);
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      disabled={itemDisabled}
+                      className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
+                        isCurrent ? ' today' : ''
+                      }`}
+                      onClick={() => {
+                        if (itemDisabled) return;
+                        setDisplayYear(y);
+                        setView('months');
+                      }}
+                    >
+                      {y}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="custom-picker-footer">
+              <span />
+              <button
+                type="button"
+                className="custom-picker-footer-btn"
+                disabled={thisMonthDisabled}
+                onClick={() => {
+                  if (thisMonthDisabled) return;
+                  onChange(currentYm);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+              >
+                {locale.thisMonth}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div ref={wrapperRef} className={`custom-picker${className ? ` ${className}` : ''}`}>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         className={`custom-picker-trigger${open ? ' open' : ''}`}
@@ -333,131 +503,7 @@ export function MonthPicker({
         <CalendarIcon />
       </button>
 
-      {open && (
-        <div
-          className={`custom-picker-popover${placement.openUp ? ' open-up' : ''}${
-            placement.alignRight ? ' align-right' : ''
-          }`}
-          role="dialog"
-          aria-label={ariaLabel}
-        >
-          <div className="custom-picker-header">
-            <button
-              type="button"
-              className="custom-picker-nav-btn"
-              onClick={() => {
-                if (view === 'months') {
-                  setDisplayYear((y) => y - 1);
-                } else {
-                  setYearRangeStart((s) => s - 12);
-                }
-              }}
-            >
-              <ChevronLeftIcon />
-            </button>
-
-            <button
-              type="button"
-              className="custom-picker-title-btn"
-              onClick={() => {
-                if (view === 'months') {
-                  setYearRangeStart(Math.floor(displayYear / 12) * 12);
-                  setView('years');
-                } else {
-                  setView('months');
-                }
-              }}
-            >
-              {view === 'months' ? displayYear : `${yearRangeStart} – ${yearRangeStart + 11}`}
-            </button>
-
-            <button
-              type="button"
-              className="custom-picker-nav-btn"
-              onClick={() => {
-                if (view === 'months') {
-                  setDisplayYear((y) => y + 1);
-                } else {
-                  setYearRangeStart((s) => s + 12);
-                }
-              }}
-            >
-              <ChevronRightIcon />
-            </button>
-          </div>
-
-          {view === 'months' ? (
-            <div className="custom-picker-month-grid">
-              {locale.monthsShort.map((label, idx) => {
-                const m = idx + 1;
-                const ym = toYearMonth(displayYear, m);
-                const isSelected = ym === value;
-                const isCurrent = ym === currentYm;
-                const itemDisabled = isMonthDisabled(ym);
-                return (
-                  <button
-                    key={ym}
-                    type="button"
-                    disabled={itemDisabled}
-                    className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
-                      isCurrent ? ' today' : ''
-                    }`}
-                    onClick={() => {
-                      if (itemDisabled) return;
-                      onChange(ym);
-                      setOpen(false);
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="custom-picker-month-grid">
-              {Array.from({ length: 12 }, (_, idx) => {
-                const y = yearRangeStart + idx;
-                const isSelected = y === parsed.year;
-                const isCurrent = y === currentYear;
-                const itemDisabled = isYearDisabled(y);
-                return (
-                  <button
-                    key={y}
-                    type="button"
-                    disabled={itemDisabled}
-                    className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
-                      isCurrent ? ' today' : ''
-                    }`}
-                    onClick={() => {
-                      if (itemDisabled) return;
-                      setDisplayYear(y);
-                      setView('months');
-                    }}
-                  >
-                    {y}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="custom-picker-footer">
-            <span />
-            <button
-              type="button"
-              className="custom-picker-footer-btn"
-              disabled={thisMonthDisabled}
-              onClick={() => {
-                if (thisMonthDisabled) return;
-                onChange(currentYm);
-                setOpen(false);
-              }}
-            >
-              {locale.thisMonth}
-            </button>
-          </div>
-        </div>
-      )}
+      {monthPopover}
     </div>
   );
 }
@@ -505,10 +551,12 @@ export function DatePicker({
   const [viewYear, setViewYear] = useState(initialYear);
   const [viewMonth, setViewMonth] = useState(initialMonth);
   const [yearRangeStart, setYearRangeStart] = useState(() => Math.floor(initialYear / 12) * 12);
-  const [placement, setPlacement] = useState({ openUp: false, alignRight: false });
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissPopover(open, wrapperRef, () => setOpen(false));
+  useDismissPopover(open, wrapperRef, popoverRef, triggerRef, () => setOpen(false));
 
   const isDateDisabled = (iso: string) => Boolean((min && iso < min) || (max && iso > max));
   const minYm = min ? min.slice(0, 7) : undefined;
@@ -520,7 +568,7 @@ export function DatePicker({
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
-      setPlacement(computePopoverPlacement(wrapperRef.current, 340, 300));
+      setCoords(computeFixedPopoverPosition(wrapperRef.current, 355, 300));
       const base = parseIsoDate(value);
       const y = base?.year ?? todayYear;
       const m = base?.month ?? todayMonth;
@@ -591,9 +639,168 @@ export function DatePicker({
     : placeholder ?? locale.placeholder;
   const todayDisabled = isDateDisabled(todayIso);
 
+  const datePopover =
+    open && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={popoverRef}
+            className="custom-picker-popover custom-datepicker-popover custom-picker-popover-portal"
+            role="dialog"
+            aria-label={ariaLabel}
+            style={{ top: coords.top, left: coords.left }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="custom-picker-header">
+              <button type="button" className="custom-picker-nav-btn" onClick={handlePrev}>
+                <ChevronLeftIcon />
+              </button>
+
+              <button type="button" className="custom-picker-title-btn" onClick={handleHeaderTitleClick}>
+                {view === 'days'
+                  ? locale.formatMonth(viewYear, viewMonth)
+                  : view === 'months'
+                    ? viewYear
+                    : `${yearRangeStart} – ${yearRangeStart + 11}`}
+              </button>
+
+              <button type="button" className="custom-picker-nav-btn" onClick={handleNext}>
+                <ChevronRightIcon />
+              </button>
+            </div>
+
+            {view === 'days' && (
+              <>
+                <div className="custom-picker-weekdays">
+                  {locale.weekdays.map((wd) => (
+                    <span key={wd} className="custom-picker-weekday">
+                      {wd}
+                    </span>
+                  ))}
+                </div>
+                <div className="custom-picker-day-grid">
+                  {dayCells.map((cell) => {
+                    const isSelected = cell.iso === value;
+                    const isToday = cell.iso === todayIso;
+                    const itemDisabled = isDateDisabled(cell.iso);
+                    return (
+                      <button
+                        key={cell.iso}
+                        type="button"
+                        disabled={itemDisabled}
+                        className={`custom-picker-day-btn${cell.isOutside ? ' outside' : ''}${
+                          isToday ? ' today' : ''
+                        }${isSelected ? ' active' : ''}`}
+                        onClick={() => {
+                          if (itemDisabled) return;
+                          onChange(cell.iso);
+                          setOpen(false);
+                          triggerRef.current?.focus();
+                        }}
+                      >
+                        {cell.day}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {view === 'months' && (
+              <div className="custom-picker-month-grid">
+                {locale.monthsShort.map((label, idx) => {
+                  const m = idx + 1;
+                  const ym = toYearMonth(viewYear, m);
+                  const isSelected = parsed?.year === viewYear && parsed?.month === m;
+                  const isCurrent = todayYear === viewYear && todayMonth === m;
+                  const itemDisabled = isMonthDisabled(ym);
+                  return (
+                    <button
+                      key={ym}
+                      type="button"
+                      disabled={itemDisabled}
+                      className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
+                        isCurrent ? ' today' : ''
+                      }`}
+                      onClick={() => {
+                        if (itemDisabled) return;
+                        setViewMonth(m);
+                        setView('days');
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {view === 'years' && (
+              <div className="custom-picker-month-grid">
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const y = yearRangeStart + idx;
+                  const isSelected = parsed?.year === y;
+                  const isCurrent = todayYear === y;
+                  const itemDisabled = isYearDisabled(y);
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      disabled={itemDisabled}
+                      className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
+                        isCurrent ? ' today' : ''
+                      }`}
+                      onClick={() => {
+                        if (itemDisabled) return;
+                        setViewYear(y);
+                        setView('months');
+                      }}
+                    >
+                      {y}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="custom-picker-footer">
+              {allowClear && value ? (
+                <button
+                  type="button"
+                  className="custom-picker-footer-btn"
+                  onClick={() => {
+                    onChange('');
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  }}
+                >
+                  {locale.clear}
+                </button>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                className="custom-picker-footer-btn"
+                disabled={todayDisabled}
+                onClick={() => {
+                  if (todayDisabled) return;
+                  onChange(todayIso);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+              >
+                {locale.today}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div ref={wrapperRef} className={`custom-picker${className ? ` ${className}` : ''}`}>
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         className={`custom-picker-trigger${open ? ' open' : ''}`}
@@ -609,155 +816,7 @@ export function DatePicker({
         <CalendarIcon />
       </button>
 
-      {open && (
-        <div
-          className={`custom-picker-popover custom-datepicker-popover${
-            placement.openUp ? ' open-up' : ''
-          }${placement.alignRight ? ' align-right' : ''}`}
-          role="dialog"
-          aria-label={ariaLabel}
-        >
-          <div className="custom-picker-header">
-            <button type="button" className="custom-picker-nav-btn" onClick={handlePrev}>
-              <ChevronLeftIcon />
-            </button>
-
-            <button type="button" className="custom-picker-title-btn" onClick={handleHeaderTitleClick}>
-              {view === 'days'
-                ? locale.formatMonth(viewYear, viewMonth)
-                : view === 'months'
-                  ? viewYear
-                  : `${yearRangeStart} – ${yearRangeStart + 11}`}
-            </button>
-
-            <button type="button" className="custom-picker-nav-btn" onClick={handleNext}>
-              <ChevronRightIcon />
-            </button>
-          </div>
-
-          {view === 'days' && (
-            <>
-              <div className="custom-picker-weekdays">
-                {locale.weekdays.map((wd) => (
-                  <span key={wd} className="custom-picker-weekday">
-                    {wd}
-                  </span>
-                ))}
-              </div>
-              <div className="custom-picker-day-grid">
-                {dayCells.map((cell) => {
-                  const isSelected = cell.iso === value;
-                  const isToday = cell.iso === todayIso;
-                  const itemDisabled = isDateDisabled(cell.iso);
-                  return (
-                    <button
-                      key={cell.iso}
-                      type="button"
-                      disabled={itemDisabled}
-                      className={`custom-picker-day-btn${cell.isOutside ? ' outside' : ''}${
-                        isToday ? ' today' : ''
-                      }${isSelected ? ' active' : ''}`}
-                      onClick={() => {
-                        if (itemDisabled) return;
-                        onChange(cell.iso);
-                        setOpen(false);
-                      }}
-                    >
-                      {cell.day}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {view === 'months' && (
-            <div className="custom-picker-month-grid">
-              {locale.monthsShort.map((label, idx) => {
-                const m = idx + 1;
-                const ym = toYearMonth(viewYear, m);
-                const isSelected = parsed?.year === viewYear && parsed?.month === m;
-                const isCurrent = todayYear === viewYear && todayMonth === m;
-                const itemDisabled = isMonthDisabled(ym);
-                return (
-                  <button
-                    key={ym}
-                    type="button"
-                    disabled={itemDisabled}
-                    className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
-                      isCurrent ? ' today' : ''
-                    }`}
-                    onClick={() => {
-                      if (itemDisabled) return;
-                      setViewMonth(m);
-                      setView('days');
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {view === 'years' && (
-            <div className="custom-picker-month-grid">
-              {Array.from({ length: 12 }, (_, idx) => {
-                const y = yearRangeStart + idx;
-                const isSelected = parsed?.year === y;
-                const isCurrent = todayYear === y;
-                const itemDisabled = isYearDisabled(y);
-                return (
-                  <button
-                    key={y}
-                    type="button"
-                    disabled={itemDisabled}
-                    className={`custom-picker-month-btn${isSelected ? ' active' : ''}${
-                      isCurrent ? ' today' : ''
-                    }`}
-                    onClick={() => {
-                      if (itemDisabled) return;
-                      setViewYear(y);
-                      setView('months');
-                    }}
-                  >
-                    {y}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="custom-picker-footer">
-            {allowClear && value ? (
-              <button
-                type="button"
-                className="custom-picker-footer-btn"
-                onClick={() => {
-                  onChange('');
-                  setOpen(false);
-                }}
-              >
-                {locale.clear}
-              </button>
-            ) : (
-              <span />
-            )}
-            <button
-              type="button"
-              className="custom-picker-footer-btn"
-              disabled={todayDisabled}
-              onClick={() => {
-                if (todayDisabled) return;
-                onChange(todayIso);
-                setOpen(false);
-              }}
-            >
-              {locale.today}
-            </button>
-          </div>
-        </div>
-      )}
+      {datePopover}
     </div>
   );
 }

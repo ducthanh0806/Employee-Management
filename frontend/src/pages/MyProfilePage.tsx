@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { ApiException, fetchMyEmployee, updateMyEmployee } from '../api/employeeApi';
 import { DatePicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
+import { PageScrollContainer } from '../components/DataTableCard';
 import {
   AVATAR_PRESETS,
   ProfileAvatar,
@@ -144,11 +145,19 @@ export function MyProfilePage() {
   };
 
   if (loading) {
-    return <div className="card">{t('profile.loading')}</div>;
+    return (
+      <PageScrollContainer>
+        <div className="card">{t('profile.loading')}</div>
+      </PageScrollContainer>
+    );
   }
 
   if (error) {
-    return <div className="alert-error">{error}</div>;
+    return (
+      <PageScrollContainer>
+        <div className="alert-error">{error}</div>
+      </PageScrollContainer>
+    );
   }
 
   if (!employee) {
@@ -158,7 +167,7 @@ export function MyProfilePage() {
   const canEditProfile = employee.status === 'ACTIVE';
 
   return (
-    <div>
+    <PageScrollContainer>
       <div className="header">
         <h1>{t('profile.title')}</h1>
       </div>
@@ -433,6 +442,6 @@ export function MyProfilePage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageScrollContainer>
   );
 }

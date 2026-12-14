@@ -17,6 +17,7 @@ import {
 } from '../components/AttendanceMonthlyView';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MonthPicker } from '../components/CustomDatePicker';
+import { PageScrollContainer } from '../components/DataTableCard';
 import { useLanguage } from '../context/LanguageContext';
 import type { AttendanceToday, EmployeeMonthlyAttendance } from '../types/attendance';
 import { formatDate } from '../utils/dateFormat';
@@ -150,7 +151,7 @@ export function MyAttendancePage() {
   };
 
   return (
-    <div>
+    <PageScrollContainer>
       <div className="header">
         <div>
           <h1>{t('attendance.myTitle')}</h1>
@@ -340,6 +341,6 @@ export function MyAttendancePage() {
         onConfirm={handleConfirmCheckOut}
         onCancel={() => setCheckOutConfirmTime(null)}
       />
-    </div>
+    </PageScrollContainer>
   );
 }

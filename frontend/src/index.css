@@ -1152,6 +1152,18 @@ td {
   right: 0;
 }
 
+.custom-select-menu-portal {
+  position: fixed;
+  z-index: 130;
+  min-width: 112px;
+  width: max-content;
+}
+
+.custom-picker-popover-portal {
+  position: fixed;
+  z-index: 135;
+}
+
 .custom-select-option {
   display: flex;
   align-items: center;
@@ -3125,7 +3137,19 @@ td {
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
 }
 
-:root[data-theme='dark'] .custom-select-option {
+:root[data-theme='dark'] .custom-select-menu-portal {
+  position: fixed;
+  z-index: 130;
+  min-width: 112px;
+  width: max-content;
+}
+
+.custom-picker-popover-portal {
+  position: fixed;
+  z-index: 135;
+}
+
+.custom-select-option {
   color: #e3e1eb;
 }
 
@@ -4596,7 +4620,7 @@ td {
 }
 
 .change-password-page {
-  min-height: calc(100vh - 140px);
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5304,4 +5328,228 @@ td {
   height: 16px;
   cursor: pointer;
   accent-color: var(--color-primary);
+}
+
+/* ==========================================================================
+   App Shell Scrollable Content, DataTableCard, Sticky Columns & Scrollbars
+   ========================================================================== */
+
+.list-page-layout {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-page-layout > .header,
+.list-page-layout > .card:not(.data-table-card),
+.list-page-layout > .alert-error,
+.list-page-layout > .alert-success,
+.list-page-layout > .alert-warning,
+.list-page-layout > .summary-strip,
+.list-page-layout > .admins-collapsible-bar,
+.list-page-layout > .bulk-action-bar {
+  flex: 0 0 auto;
+}
+
+.data-table-card {
+  flex: 1 1 0%;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 18px;
+  padding: 16px 20px;
+}
+
+.data-table-card-embedded {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+.data-table-card-embedded .data-table-scroll {
+  min-height: 240px;
+  max-height: 460px;
+}
+
+.attendance-days-scroll {
+  min-height: 240px;
+  max-height: 460px;
+}
+
+.data-table-header {
+  flex: 0 0 auto;
+  margin-bottom: 12px;
+}
+
+.data-table-scroll {
+  flex: 1 1 0%;
+  min-height: 320px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 8px;
+}
+
+.data-table-scroll:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.data-table-footer {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.data-table-footer .pagination {
+  margin-top: 0;
+}
+
+.table-wrapper-sticky thead th {
+  z-index: 3;
+}
+
+.table-wrapper-sticky thead th:last-child {
+  z-index: 5;
+}
+
+.table-wrapper-sticky tbody td:last-child:not([colspan]) {
+  z-index: 2;
+}
+
+.table-wrapper-sticky.table-no-sticky-last-col thead th:last-child {
+  position: sticky;
+  right: auto;
+  z-index: 3;
+  width: auto;
+  border-left: none;
+  box-shadow: none;
+}
+
+.table-wrapper-sticky.table-no-sticky-last-col tbody td:last-child:not([colspan]) {
+  position: static;
+  right: auto;
+  z-index: auto;
+  width: auto;
+  border-left: none;
+  box-shadow: none;
+}
+
+.table-sticky-first-col table {
+  min-width: 920px;
+}
+
+.table-sticky-first-col thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--color-bg);
+  border-right: 1px solid var(--color-outline-variant);
+  box-shadow: 4px 0 8px -6px rgba(26, 27, 34, 0.14);
+}
+
+.table-sticky-first-col tbody td:first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 170px;
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-outline-variant);
+  box-shadow: 4px 0 8px -6px rgba(26, 27, 34, 0.1);
+}
+
+.table-wrapper-sticky tbody tr.row-alert-warning td:not([colspan]) {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--color-row-warning-bg), var(--color-row-warning-bg));
+}
+
+.table-wrapper-sticky tbody tr.row-alert-danger td:not([colspan]) {
+  background-color: var(--color-surface);
+  background-image: linear-gradient(var(--color-row-danger-bg), var(--color-row-danger-bg));
+}
+
+.table-wrapper-sticky tbody tr:hover td:not([colspan]) {
+  background-color: var(--color-row-hover);
+  background-image: none;
+}
+
+.table-wrapper-sticky tbody tr.table-summary-row td {
+  background: var(--color-surface-container);
+}
+
+.table-wrapper-sticky tbody tr.table-summary-row:hover td {
+  background: var(--color-surface-container);
+}
+
+/* Thin token-based scrollbars (light & dark mode) */
+.sidebar-body,
+.app-content,
+.data-table-scroll,
+.notification-list,
+.custom-select-menu {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+
+.sidebar-body::-webkit-scrollbar,
+.app-content::-webkit-scrollbar,
+.data-table-scroll::-webkit-scrollbar,
+.notification-list::-webkit-scrollbar,
+.custom-select-menu::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.sidebar-body::-webkit-scrollbar-track,
+.app-content::-webkit-scrollbar-track,
+.data-table-scroll::-webkit-scrollbar-track,
+.notification-list::-webkit-scrollbar-track,
+.custom-select-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-body::-webkit-scrollbar-thumb,
+.app-content::-webkit-scrollbar-thumb,
+.data-table-scroll::-webkit-scrollbar-thumb,
+.notification-list::-webkit-scrollbar-thumb,
+.custom-select-menu::-webkit-scrollbar-thumb {
+  background: var(--color-outline-variant);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.sidebar-body::-webkit-scrollbar-thumb:hover,
+.app-content::-webkit-scrollbar-thumb:hover,
+.data-table-scroll::-webkit-scrollbar-thumb:hover,
+.notification-list::-webkit-scrollbar-thumb:hover,
+.custom-select-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--color-outline);
+  background-clip: content-box;
+}
+
+@media (max-width: 640px) {
+  .data-table-card {
+    padding: 14px;
+    min-height: 360px;
+  }
+
+  .table-sticky-first-col tbody td:first-child:not([colspan]) {
+    min-width: 145px;
+    max-width: 190px;
+  }
+}
+
+@media print {
+  .list-page-layout,
+  .data-table-card,
+  .data-table-scroll {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+  }
 }

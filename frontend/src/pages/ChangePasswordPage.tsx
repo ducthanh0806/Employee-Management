@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiException } from '../api/employeeApi';
 import { changePasswordApi } from '../api/passwordApi';
+import { PageScrollContainer } from '../components/DataTableCard';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -132,7 +133,8 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="change-password-page">
+    <PageScrollContainer>
+      <div className="change-password-page">
       <div className="card change-password-card">
         <div className="change-password-header">
           <h1>{t('changePassword.title')}</h1>
@@ -228,5 +230,6 @@ export function ChangePasswordPage() {
         </form>
       </div>
     </div>
+    </PageScrollContainer>
   );
 }

@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import type { CatalogRequest } from '../types/employee';
 import { CatalogFormModal, type CatalogItem } from './CatalogFormModal';
 import { ConfirmDialog } from './ConfirmDialog';
+import { DataTableCard, ListPageLayout } from './DataTableCard';
 import { EmptyState } from './EmptyState';
 import { ExcelImportModal } from './ExcelImportModal';
 import { PaginationBar } from './PaginationBar';
@@ -133,7 +134,7 @@ export function CatalogManagementPage({
   };
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>{title}</h1>
         {!readOnly && (
@@ -170,10 +171,24 @@ export function CatalogManagementPage({
 
       {error && <div className="alert-error">{error}</div>}
 
-      <div className="card">
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+      <DataTableCard
+        ariaLabel={title}
+        scrollResetKey={`${safePage}-${pageSize}-${search}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        footer={
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={entityLabel}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('catalog.col.code')} field="code" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('catalog.col.name', { entity: entityLabel })} field="name" sort={sort} onSort={handleSort} />
@@ -276,21 +291,9 @@ export function CatalogManagementPage({
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={safePage}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={entityLabel}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {formItem !== undefined && (
         <CatalogFormModal
@@ -331,6 +334,6 @@ export function CatalogManagementPage({
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </div>
+    </ListPageLayout>
   );
 }

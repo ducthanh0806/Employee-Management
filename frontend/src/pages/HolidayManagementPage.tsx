@@ -4,6 +4,7 @@ import { createHoliday, deleteHoliday, fetchHolidays } from '../api/holidayApi';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatePicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
+import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { PaginationBar } from '../components/PaginationBar';
@@ -176,7 +177,7 @@ export function HolidayManagementPage() {
   };
 
   return (
-    <div>
+    <ListPageLayout>
       <div className="header">
         <h1>{t('holidays.title')}</h1>
         <button
@@ -228,40 +229,61 @@ export function HolidayManagementPage() {
         </form>
       </div>
 
-      <div className="card">
-        <div className="filters" style={{ marginBottom: 14 }}>
-          <label htmlFor="holiday-year-filter" className="helper-note">
-            {t('holidays.filterYearLabel')}
-          </label>
-          <CustomSelect
-            id="holiday-year-filter"
-            value={yearFilter}
-            ariaLabel={t('holidays.filterYearLabel')}
-            options={yearOptions}
-            onChange={(val) => {
-              setYearFilter(val);
-              setPage(0);
-            }}
+      <DataTableCard
+        ariaLabel={t('holidays.title')}
+        scrollResetKey={`${safePage}-${pageSize}-${yearFilter}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        header={
+          <>
+            <div className="filters">
+              <label htmlFor="holiday-year-filter" className="helper-note">
+                {t('holidays.filterYearLabel')}
+              </label>
+              <CustomSelect
+                id="holiday-year-filter"
+                value={yearFilter}
+                ariaLabel={t('holidays.filterYearLabel')}
+                options={yearOptions}
+                onChange={(val) => {
+                  setYearFilter(val);
+                  setPage(0);
+                }}
+              />
+              {yearFilter && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setYearFilter('');
+                    setPage(0);
+                  }}
+                >
+                  {t('holidays.viewAll')}
+                </button>
+              )}
+            </div>
+
+            {error && (
+              <div className="alert-error" style={{ marginTop: 12, marginBottom: 0 }}>
+                {error}
+              </div>
+            )}
+          </>
+        }
+        footer={
+          <PaginationBar
+            page={safePage}
+            pageSize={pageSize}
+            totalElements={totalElements}
+            totalPages={totalPages}
+            itemLabel={t('holidays.unit')}
+            loading={loading}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
           />
-          {yearFilter && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setYearFilter('');
-                setPage(0);
-              }}
-            >
-              {t('holidays.viewAll')}
-            </button>
-          )}
-        </div>
-
-        {error && <div className="alert-error">{error}</div>}
-
-        <div className="table-wrapper table-wrapper-sticky">
-          <table>
-            <thead>
+        }
+      >
+        <table>
+          <thead>
               <tr>
                 <SortableHeader label={t('holidays.col.date')} field="holidayDate" sort={sort} onSort={handleSort} />
                 <SortableHeader label={t('holidays.col.name')} field="name" sort={sort} onSort={handleSort} />
@@ -304,21 +326,9 @@ export function HolidayManagementPage() {
                   </tr>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-
-        <PaginationBar
-          page={safePage}
-          pageSize={pageSize}
-          totalElements={totalElements}
-          totalPages={totalPages}
-          itemLabel={t('holidays.unit')}
-          loading={loading}
-          onPageChange={setPage}
-          onPageSizeChange={handlePageSizeChange}
-        />
-      </div>
+          </tbody>
+        </table>
+      </DataTableCard>
 
       {importOpen && (
         <ExcelImportModal
@@ -351,6 +361,6 @@ export function HolidayManagementPage() {
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </div>
+    </ListPageLayout>
   );
 }

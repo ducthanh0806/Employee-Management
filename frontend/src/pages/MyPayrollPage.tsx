@@ -4,6 +4,7 @@ import { ApiException } from '../api/employeeApi';
 import { fetchMyPayroll } from '../api/payrollApi';
 import { formatMinutesToHours } from '../components/AttendanceMonthlyView';
 import { MonthPicker } from '../components/CustomDatePicker';
+import { PageScrollContainer } from '../components/DataTableCard';
 import { useLanguage } from '../context/LanguageContext';
 import { formatVnd, type PayrollRecord } from '../types/payroll';
 import { formatDateTime } from '../utils/dateFormat';
@@ -65,7 +66,7 @@ export function MyPayrollPage() {
   }, [loadPayslip]);
 
   return (
-    <div>
+    <PageScrollContainer>
       <div className="header no-print">
         <h1>{t('payroll.myTitle')}</h1>
         <div className="filters">
@@ -221,6 +222,6 @@ export function MyPayrollPage() {
           </div>
         )
       )}
-    </div>
+    </PageScrollContainer>
   );
 }
