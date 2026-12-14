@@ -5351,6 +5351,16 @@ td {
   border-top: 2px solid var(--color-outline-variant);
 }
 
+.table-wrapper-sticky .payroll-table tbody td:not([colspan]) {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.payroll-table .cell-stack {
+  gap: 1px;
+  line-height: 1.35;
+}
+
 .bulk-action-bar {
   display: flex;
   align-items: center;

@@ -29,3 +29,33 @@ export function getNonZeroPayrollLeaveParts(input: PayrollLeaveSummaryInput): Pa
 export function hasNonZeroPayrollLeave(input: PayrollLeaveSummaryInput): boolean {
   return getNonZeroPayrollLeaveParts(input).length > 0;
 }
+
+export interface PayrollAllowanceSummaryInput {
+  allowance: number;
+  bonus: number;
+  deduction: number;
+}
+
+export interface PayrollAllowancePart {
+  key: 'allowance' | 'bonus' | 'deduction';
+  value: number;
+}
+
+/**
+ * Returns only non-zero allowance, bonus, and deduction entries for compact payroll cells.
+ */
+export function getNonZeroPayrollAllowanceParts(
+  input: PayrollAllowanceSummaryInput,
+): PayrollAllowancePart[] {
+  const parts: PayrollAllowancePart[] = [];
+  if (input.allowance !== 0) {
+    parts.push({ key: 'allowance', value: input.allowance });
+  }
+  if (input.bonus !== 0) {
+    parts.push({ key: 'bonus', value: input.bonus });
+  }
+  if (input.deduction !== 0) {
+    parts.push({ key: 'deduction', value: input.deduction });
+  }
+  return parts;
+}

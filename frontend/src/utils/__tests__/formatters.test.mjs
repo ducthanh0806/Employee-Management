@@ -7,6 +7,7 @@ import {
   formatMonthYear,
 } from '../dateFormat.ts';
 import {
+  getNonZeroPayrollAllowanceParts,
   getNonZeroPayrollLeaveParts,
   hasNonZeroPayrollLeave,
 } from '../payrollFormat.ts';
@@ -64,5 +65,30 @@ describe('payrollFormat utilities', () => {
       { key: 'paidLeave', value: 480 },
     ]);
     assert.equal(hasNonZeroPayrollLeave(input), true);
+  });
+
+  it('returns empty allowance list when allowance, bonus, and deduction are all zero', () => {
+    assert.deepEqual(
+      getNonZeroPayrollAllowanceParts({ allowance: 0, bonus: 0, deduction: 0 }),
+      [],
+    );
+  });
+
+  it('includes only non-zero allowance, bonus, and deduction entries in order', () => {
+    assert.deepEqual(
+      getNonZeroPayrollAllowanceParts({ allowance: 1000000, bonus: 0, deduction: 250000 }),
+      [
+        { key: 'allowance', value: 1000000 },
+        { key: 'deduction', value: 250000 },
+      ],
+    );
+    assert.deepEqual(
+      getNonZeroPayrollAllowanceParts({ allowance: 500000, bonus: 300000, deduction: 100000 }),
+      [
+        { key: 'allowance', value: 500000 },
+        { key: 'bonus', value: 300000 },
+        { key: 'deduction', value: 100000 },
+      ],
+    );
   });
 });

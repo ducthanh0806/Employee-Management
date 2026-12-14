@@ -20,7 +20,10 @@ import { LockIcon, PencilIcon } from '../components/ActionIcons';
 import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import { formatMonthYear } from '../utils/dateFormat';
-import { getNonZeroPayrollLeaveParts } from '../utils/payrollFormat';
+import {
+  getNonZeroPayrollAllowanceParts,
+  getNonZeroPayrollLeaveParts,
+} from '../utils/payrollFormat';
 import {
   DEFAULT_PAGE_SIZE,
   toggleSort,
@@ -382,7 +385,7 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
           />
         }
       >
-        <table className="table-tabular">
+        <table className="table-tabular payroll-table">
           <thead>
               <tr>
                 <SortableHeader label={t('attendance.col.fullName')} field="employee.fullName" sort={sort} onSort={handleSort} />
@@ -419,6 +422,11 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
                       holidayDays: row.holidayDays,
                       paidLeaveMinutes: row.paidLeaveMinutes,
                       unpaidLeaveDays: row.unpaidLeaveDays,
+                    });
+                    const allowanceParts = getNonZeroPayrollAllowanceParts({
+                      allowance: row.allowance,
+                      bonus: row.bonus,
+                      deduction: row.deduction,
                     });
                     const disabledReason = isBeforeMonthEnd
                       ? t('payroll.finalizeDisabledReason', {
@@ -471,15 +479,22 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
                           </div>
                         </td>
                         <td className="col-num">
-                          <div className="cell-stack">
-                            <span className="cell-nowrap">
-                              {t('payroll.allowance')}: {formatVnd(row.allowance)} · {t('payroll.bonus')}:{' '}
-                              {formatVnd(row.bonus)}
-                            </span>
-                            <span className="cell-secondary cell-nowrap">
-                              {t('payroll.deduction')}: {formatVnd(row.deduction)}
-                            </span>
-                          </div>
+                          {allowanceParts.length === 0 ? (
+                            <span className="cell-secondary">—</span>
+                          ) : (
+                            <div className="cell-stack">
+                              {allowanceParts.map((part) => (
+                                <span
+                                  key={part.key}
+                                  className={`${
+                                    part.key === 'deduction' ? 'cell-secondary ' : ''
+                                  }cell-nowrap`}
+                                >
+                                  {t(`payroll.${part.key}`)}: {formatVnd(part.value)}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </td>
                         <td className="cell-nowrap col-num">
                           <strong>{formatVnd(row.netPay)}</strong>
