@@ -5252,9 +5252,22 @@ td {
   border: 1px solid var(--color-primary);
 }
 
+.bulk-action-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
 .bulk-action-info {
   font-size: 14px;
   font-weight: 600;
+}
+
+.bulk-action-limit-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-error);
 }
 
 .bulk-action-buttons {

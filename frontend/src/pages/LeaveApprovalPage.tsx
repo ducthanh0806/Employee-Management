@@ -32,6 +32,10 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Department } from '../types/employee';
 import type { LeaveRequestItem, LeaveStatus, LeaveType } from '../types/leave';
+import {
+  getBulkApproveGuardState,
+  MAX_BULK_APPROVE_COUNT,
+} from '../utils/bulkApproveGuard';
 
 interface LeaveApprovalPageProps {
   departments: Department[];
@@ -74,7 +78,10 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkNotice, setBulkNotice] = useState<string | null>(null);
   const [bulkApproving, setBulkApproving] = useState(false);
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<LeaveRequestItem | null>(null);
+
+  const bulkGuard = getBulkApproveGuardState(selectedIds.length);
 
   const effectiveDeptId =
     isManager && user?.departmentId != null ? String(user.departmentId) : departmentId;
@@ -247,7 +254,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
   };
 
   const handleBulkApprove = async () => {
-    if (selectedIds.length === 0 || bulkApproving) return;
+    if (!bulkGuard.canSubmit || bulkApproving) return;
     setBulkApproving(true);
     setError(null);
     setSuccessMsg(null);
@@ -296,6 +303,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
       );
     } finally {
       setBulkApproving(false);
+      setBulkConfirmOpen(false);
     }
   };
 
@@ -373,9 +381,16 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
 
       {selectedIds.length > 0 && (
         <div className="bulk-action-bar" role="region" aria-label={t('leave.selectedCount', { count: selectedIds.length })}>
-          <span className="bulk-action-info">
-            {t('leave.selectedCount', { count: selectedIds.length })}
-          </span>
+          <div className="bulk-action-meta">
+            <span className="bulk-action-info">
+              {t('leave.selectedCount', { count: selectedIds.length })}
+            </span>
+            {bulkGuard.exceedsLimit && (
+              <span className="bulk-action-limit-hint" role="alert">
+                {t('leave.bulkApproveMaxHint', { max: MAX_BULK_APPROVE_COUNT })}
+              </span>
+            )}
+          </div>
           <div className="bulk-action-buttons">
             <button
               type="button"
@@ -384,6 +399,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
               onClick={() => {
                 setSelectedIds([]);
                 setBulkNotice(null);
+                setBulkConfirmOpen(false);
               }}
             >
               {t('leave.clearSelection')}
@@ -391,8 +407,17 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              disabled={bulkApproving}
-              onClick={handleBulkApprove}
+              disabled={bulkApproving || !bulkGuard.canSubmit}
+              title={
+                bulkGuard.exceedsLimit
+                  ? t('leave.bulkApproveMaxHint', { max: MAX_BULK_APPROVE_COUNT })
+                  : undefined
+              }
+              onClick={() => {
+                if (bulkGuard.canSubmit && !bulkApproving) {
+                  setBulkConfirmOpen(true);
+                }
+              }}
             >
               {bulkApproving
                 ? t('leave.bulkApproving')
@@ -622,6 +647,16 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={bulkConfirmOpen && bulkGuard.canSubmit}
+        title={t('leave.bulkApproveConfirmTitle')}
+        message={t('leave.bulkApproveConfirmMessage', { count: selectedIds.length })}
+        confirmLabel={bulkApproving ? t('leave.bulkApproving') : t('leave.confirmApprove')}
+        variant="primary"
+        loading={bulkApproving}
+        onConfirm={handleBulkApprove}
+        onCancel={() => setBulkConfirmOpen(false)}
+      />
       <ConfirmDialog
         open={revokeTarget !== null}
         title={t('leave.confirmRevokeTitle')}
