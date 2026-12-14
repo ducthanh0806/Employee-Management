@@ -20,7 +20,7 @@ import { CustomSelect } from '../components/CustomSelect';
 import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { PaginationBar } from '../components/PaginationBar';
-import { CheckIcon, XIcon } from '../components/ActionIcons';
+import { BanIcon, CheckIcon, XIcon } from '../components/ActionIcons';
 import { RowActions, type RowActionItem } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import {
@@ -507,7 +507,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
                     rowActions.push({
                       key: 'revoke',
                       label: `${t('leave.cancelApprovedBtn')}: ${item.employeeName}`,
-                      icon: <XIcon />,
+                      icon: <BanIcon />,
                       variant: 'danger',
                       disabled: actionLoading,
                       disabledReason: actionLoading ? t('leave.processing') : undefined,

@@ -124,3 +124,12 @@ export function KeyRoundIcon({ size, ...props }: ActionIconProps) {
     </svg>
   );
 }
+
+export function BanIcon({ size, ...props }: ActionIconProps) {
+  return (
+    <svg {...baseSvgProps(size, props)}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m4.9 4.9 14.2 14.2" />
+    </svg>
+  );
+}
