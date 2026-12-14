@@ -13,6 +13,13 @@ export async function createHoliday(payload: HolidayRequest): Promise<Holiday> {
   });
 }
 
+export async function updateHoliday(id: number, payload: HolidayRequest): Promise<Holiday> {
+  return requestJson<Holiday>(`/holidays/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function deleteHoliday(id: number): Promise<void> {
   return requestJson<void>(`/holidays/${id}`, {
     method: 'DELETE',

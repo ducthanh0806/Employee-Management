@@ -10,6 +10,8 @@ public interface HolidayRepository extends JpaRepository<Holiday, Long> {
 
     boolean existsByHolidayDate(LocalDate holidayDate);
 
+    boolean existsByHolidayDateAndIdNot(LocalDate holidayDate, Long id);
+
     Optional<Holiday> findByHolidayDate(LocalDate holidayDate);
 
     List<Holiday> findAllByOrderByHolidayDateAsc();

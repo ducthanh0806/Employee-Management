@@ -288,4 +288,78 @@ class HolidayAttendanceAndLeaveIntegrationTest {
                 .andExpect(jsonPath("$.summary.holidayDays").value(1))
                 .andExpect(jsonPath("$.summary.onLeaveDays").value(2));
     }
+
+    @Test
+    void updateHolidaySupportsAdminChecksDuplicateDateAndEnforcesRole() throws Exception {
+        String adminToken = loginAndGetToken("ADMIN001", "ADMIN001");
+        String mgrToken = loginAndGetToken("MGR001", "MGR001");
+        String empToken = loginAndGetToken("EMP001", "EMP001");
+
+        MvcResult firstRes = mockMvc.perform(post("/api/holidays")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-09-02",
+                                "name", "Quốc khánh"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long firstId = objectMapper.readTree(firstRes.getResponse().getContentAsString())
+                .get("id")
+                .asLong();
+
+        mockMvc.perform(post("/api/holidays")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-04-30",
+                                "name", "Giải phóng miền Nam"))))
+                .andExpect(status().isCreated());
+
+        // Non-admin rejected with 403
+        mockMvc.perform(put("/api/holidays/{id}", firstId)
+                        .header("Authorization", "Bearer " + mgrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-09-03",
+                                "name", "Updated"))))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/holidays/{id}", firstId)
+                        .header("Authorization", "Bearer " + empToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-09-03",
+                                "name", "Updated"))))
+                .andExpect(status().isForbidden());
+
+        // Duplicate date against another holiday -> 409
+        mockMvc.perform(put("/api/holidays/{id}", firstId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-04-30",
+                                "name", "Trùng ngày"))))
+                .andExpect(status().isConflict());
+
+        // Not found -> 404
+        mockMvc.perform(put("/api/holidays/{id}", 999999L)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-05-01",
+                                "name", "Không tồn tại"))))
+                .andExpect(status().isNotFound());
+
+        // Admin updates same or new date -> 200
+        mockMvc.perform(put("/api/holidays/{id}", firstId)
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "holidayDate", "2026-09-03",
+                                "name", "Nghỉ lễ Quốc khánh (điều chỉnh)"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(firstId))
+                .andExpect(jsonPath("$.holidayDate").value("2026-09-03"))
+                .andExpect(jsonPath("$.name").value("Nghỉ lễ Quốc khánh (điều chỉnh)"));
+    }
 }

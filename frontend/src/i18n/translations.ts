@@ -416,6 +416,7 @@ const vi: TranslationDict = {
 
   'holidays.title': 'Quản lý Ngày lễ',
   'holidays.addTitle': 'Thêm ngày lễ',
+  'holidays.editTitle': 'Sửa ngày lễ',
   'holidays.dateLabel': 'Ngày lễ *',
   'holidays.nameLabel': 'Tên ngày lễ *',
   'holidays.addBtn': '+ Thêm ngày lễ',
@@ -941,6 +942,7 @@ const en: TranslationDict = {
 
   'holidays.title': 'Holiday Management',
   'holidays.addTitle': 'Add Holiday',
+  'holidays.editTitle': 'Edit Holiday',
   'holidays.dateLabel': 'Date *',
   'holidays.nameLabel': 'Holiday Name *',
   'holidays.addBtn': '+ Add Holiday',
@@ -1444,6 +1446,7 @@ const fr: TranslationDict = {
 
   'holidays.title': 'Gestion des Jours fériés',
   'holidays.addTitle': 'Ajouter un jour férié',
+  'holidays.editTitle': 'Modifier le jour férié',
   'holidays.dateLabel': 'Date *',
   'holidays.nameLabel': 'Nom du jour férié *',
   'holidays.addBtn': '+ Ajouter',
@@ -1946,6 +1949,7 @@ const zh: TranslationDict = {
 
   'holidays.title': '节假日管理',
   'holidays.addTitle': '添加节假日',
+  'holidays.editTitle': '编辑节假日',
   'holidays.dateLabel': '日期 *',
   'holidays.nameLabel': '节假日名称 *',
   'holidays.addBtn': '+ 添加节假日',
@@ -2448,6 +2452,7 @@ const ja: TranslationDict = {
 
   'holidays.title': '祝日管理',
   'holidays.addTitle': '祝日を追加',
+  'holidays.editTitle': '祝日を編集',
   'holidays.dateLabel': '日付 *',
   'holidays.nameLabel': '祝日名 *',
   'holidays.addBtn': '+ 祝日を追加',

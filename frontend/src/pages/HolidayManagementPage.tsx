@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiException } from '../api/employeeApi';
-import { createHoliday, deleteHoliday, fetchHolidays } from '../api/holidayApi';
+import { createHoliday, deleteHoliday, fetchHolidays, updateHoliday } from '../api/holidayApi';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DatePicker } from '../components/CustomDatePicker';
 import { CustomSelect } from '../components/CustomSelect';
@@ -45,6 +45,12 @@ export function HolidayManagementPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Holiday | null>(null);
+  const [editDate, setEditDate] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
+  const [editSubmitError, setEditSubmitError] = useState<string | null>(null);
+  const [editSubmitting, setEditSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Holiday | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -82,6 +88,17 @@ export function HolidayManagementPage() {
   useEffect(() => {
     loadHolidays();
   }, [loadHolidays]);
+
+  useEffect(() => {
+    if (!editTarget) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !editSubmitting) {
+        setEditTarget(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [editTarget, editSubmitting]);
 
   const sortedHolidays = useMemo(
     () =>
@@ -154,6 +171,58 @@ export function HolidayManagementPage() {
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (item: Holiday) => {
+    setEditTarget(item);
+    setEditDate(item.holidayDate);
+    setEditName(item.name);
+    setEditErrors({});
+    setEditSubmitError(null);
+  };
+
+  const handleEditSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setEditSubmitError(null);
+    setSuccessMsg(null);
+
+    const nextErrors: Record<string, string> = {};
+    if (!editDate) nextErrors.holidayDate = 'Ngày lễ không được để trống';
+    if (!editName.trim()) nextErrors.name = 'Tên ngày lễ không được để trống';
+    if (editName.trim().length > 150) nextErrors.name = 'Tên ngày lễ tối đa 150 ký tự';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setEditErrors(nextErrors);
+      return;
+    }
+
+    setEditErrors({});
+    setEditSubmitting(true);
+    try {
+      const updated = await updateHoliday(editTarget.id, {
+        holidayDate: editDate,
+        name: editName.trim(),
+      });
+      setEditTarget(null);
+      setSuccessMsg(`Đã cập nhật ngày lễ "${updated.name}" (${formatDate(updated.holidayDate)}).`);
+      await loadHolidays();
+    } catch (err) {
+      if (err instanceof ApiException) {
+        if (err.status === 409) {
+          setEditSubmitError(err.message || `Ngày lễ ${editDate} đã tồn tại.`);
+        } else {
+          setEditSubmitError(err.message);
+        }
+        if (err.fieldErrors) {
+          setEditErrors(err.fieldErrors);
+        }
+      } else {
+        setEditSubmitError('Không thể cập nhật ngày lễ. Vui lòng thử lại.');
+      }
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
@@ -313,6 +382,12 @@ export function HolidayManagementPage() {
                     <td>{item.name}</td>
                     <td>
                       <RowActions
+                        primary={{
+                          label: t('common.edit'),
+                          variant: 'outlined',
+                          onClick: () => openEditModal(item),
+                          title: `${t('common.edit')}: ${item.name}`,
+                        }}
                         items={[
                           {
                             key: 'delete',
@@ -329,6 +404,82 @@ export function HolidayManagementPage() {
           </tbody>
         </table>
       </DataTableCard>
+
+      {editTarget && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            if (!editSubmitting) setEditTarget(null);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="holiday-edit-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h2 id="holiday-edit-title">{t('holidays.editTitle')}</h2>
+              <button
+                type="button"
+                className="modal-close-btn"
+                disabled={editSubmitting}
+                onClick={() => setEditTarget(null)}
+                aria-label={t('common.close')}
+                title={t('common.close')}
+              >
+                ×
+              </button>
+            </div>
+
+            {editSubmitError && <div className="alert-error">{editSubmitError}</div>}
+
+            <form onSubmit={handleEditSubmit}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="holiday-edit-date">{t('holidays.dateLabel')}</label>
+                  <DatePicker
+                    id="holiday-edit-date"
+                    value={editDate}
+                    ariaLabel={t('holidays.dateLabel')}
+                    onChange={setEditDate}
+                  />
+                  {editErrors.holidayDate && (
+                    <span className="error-text">{editErrors.holidayDate}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="holiday-edit-name">{t('holidays.nameLabel')}</label>
+                  <input
+                    id="holiday-edit-name"
+                    type="text"
+                    maxLength={150}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                  {editErrors.name && <span className="error-text">{editErrors.name}</span>}
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={editSubmitting}
+                  onClick={() => setEditTarget(null)}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={editSubmitting}>
+                  {editSubmitting ? t('common.saving') : t('common.save')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {importOpen && (
         <ExcelImportModal

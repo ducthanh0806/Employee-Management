@@ -67,6 +67,28 @@ public class HolidayService {
         return toResponse(saved);
     }
 
+    public HolidayResponse update(Long id, HolidayRequest request) {
+        if (SecurityUtils.getCurrentUser().getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Chỉ Admin mới có quyền cập nhật ngày lễ");
+        }
+        Holiday holiday = holidayRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ngày lễ với id: " + id));
+        if (holidayRepository.existsByHolidayDateAndIdNot(request.holidayDate(), id)) {
+            throw new DuplicateResourceException("Ngày lễ " + request.holidayDate() + " đã tồn tại");
+        }
+
+        LocalDate oldDate = holiday.getHolidayDate();
+        holiday.setHolidayDate(request.holidayDate());
+        holiday.setName(request.name().trim());
+        Holiday saved = holidayRepository.saveAndFlush(holiday);
+
+        recalculateAttendanceOnDate(oldDate);
+        if (!oldDate.equals(saved.getHolidayDate())) {
+            recalculateAttendanceOnDate(saved.getHolidayDate());
+        }
+        return toResponse(saved);
+    }
+
     public void delete(Long id) {
         if (SecurityUtils.getCurrentUser().getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Chỉ Admin mới có quyền xóa ngày lễ");
