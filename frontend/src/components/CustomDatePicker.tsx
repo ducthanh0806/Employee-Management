@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import type { Language } from '../i18n/translations';
 import { formatDate, formatMonthYear } from '../utils/dateFormat';
+import { computeFloatingPosition } from '../utils/floatingPosition';
+import { useFloatingPopover } from './useFloatingPopover';
 
 interface PickerLocaleConfig {
   monthsShort: string[];
@@ -159,82 +161,7 @@ function parseIsoDate(value: string): { year: number; month: number; day: number
   return { year, month, day };
 }
 
-function useDismissPopover(
-  open: boolean,
-  wrapperRef: RefObject<HTMLDivElement | null>,
-  popoverRef: RefObject<HTMLDivElement | null>,
-  triggerRef: RefObject<HTMLButtonElement | null>,
-  onClose: () => void,
-) {
-  useEffect(() => {
-    if (!open) return;
-
-    const handleMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const inWrapper = wrapperRef.current?.contains(target) ?? false;
-      const inPopover = popoverRef.current?.contains(target) ?? false;
-      if (!inWrapper && !inPopover) {
-        onClose();
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-        triggerRef.current?.focus();
-      }
-    };
-
-    const handleScroll = (event: Event) => {
-      const target = event.target as Node | null;
-      if (popoverRef.current && target && popoverRef.current.contains(target)) {
-        return;
-      }
-      onClose();
-    };
-
-    const handleResize = () => {
-      onClose();
-    };
-
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [open, wrapperRef, popoverRef, triggerRef, onClose]);
-}
-
-function computeFixedPopoverPosition(
-  el: HTMLElement | null,
-  estimatedHeight: number,
-  estimatedWidth: number,
-): { top: number; left: number } {
-  if (!el || typeof window === 'undefined') return { top: 8, left: 8 };
-  const rect = el.getBoundingClientRect();
-  const spaceBelow = window.innerHeight - rect.bottom;
-  const spaceAbove = rect.top;
-  const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
-  const top = openUp
-    ? Math.max(8, rect.top - estimatedHeight - 6)
-    : Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - estimatedHeight - 8));
-  const left = Math.max(
-    8,
-    Math.min(
-      rect.left + estimatedWidth > window.innerWidth - 8
-        ? rect.right - estimatedWidth
-        : rect.left,
-      window.innerWidth - estimatedWidth - 8,
-    ),
-  );
-  return { top, left };
-}
+// Popover lifecycle & viewport placement shared via useFloatingPopover and computeFloatingPosition.
 
 function CalendarIcon() {
   return (
@@ -333,7 +260,38 @@ export function MonthPicker({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissPopover(open, wrapperRef, popoverRef, triggerRef, () => setOpen(false));
+  const closePopover = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  const repositionPopover = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const measured = popoverRef.current?.getBoundingClientRect();
+    const floatingWidth = measured?.width && measured.width > 0 ? measured.width : 280;
+    const floatingHeight = measured?.height && measured.height > 0 ? measured.height : 300;
+    const pos = computeFloatingPosition({
+      triggerRect: rect,
+      floatingWidth,
+      floatingHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: 'left',
+      gap: 6,
+      margin: 8,
+      maxHeightLimit: 360,
+    });
+    setCoords({ top: pos.top, left: pos.left });
+  }, []);
+
+  useFloatingPopover({
+    open,
+    triggerContainerRef: wrapperRef,
+    triggerRef,
+    floatingRef: popoverRef,
+    onClose: closePopover,
+    onReposition: repositionPopover,
+  });
 
   const isMonthDisabled = (ym: string) => Boolean((min && ym < min) || (max && ym > max));
   const isYearDisabled = (y: number) =>
@@ -342,7 +300,7 @@ export function MonthPicker({
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
-      setCoords(computeFixedPopoverPosition(wrapperRef.current, 300, 280));
+      repositionPopover();
       setDisplayYear(parsed.year);
       setYearRangeStart(Math.floor(parsed.year / 12) * 12);
       setView('months');
@@ -556,7 +514,38 @@ export function DatePicker({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  useDismissPopover(open, wrapperRef, popoverRef, triggerRef, () => setOpen(false));
+  const closePopover = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  const repositionPopover = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const measured = popoverRef.current?.getBoundingClientRect();
+    const floatingWidth = measured?.width && measured.width > 0 ? measured.width : 300;
+    const floatingHeight = measured?.height && measured.height > 0 ? measured.height : 355;
+    const pos = computeFloatingPosition({
+      triggerRect: rect,
+      floatingWidth,
+      floatingHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: 'left',
+      gap: 6,
+      margin: 8,
+      maxHeightLimit: 400,
+    });
+    setCoords({ top: pos.top, left: pos.left });
+  }, []);
+
+  useFloatingPopover({
+    open,
+    triggerContainerRef: wrapperRef,
+    triggerRef,
+    floatingRef: popoverRef,
+    onClose: closePopover,
+    onReposition: repositionPopover,
+  });
 
   const isDateDisabled = (iso: string) => Boolean((min && iso < min) || (max && iso > max));
   const minYm = min ? min.slice(0, 7) : undefined;
@@ -568,7 +557,7 @@ export function DatePicker({
   const handleToggle = () => {
     if (disabled) return;
     if (!open) {
-      setCoords(computeFixedPopoverPosition(wrapperRef.current, 355, 300));
+      repositionPopover();
       const base = parseIsoDate(value);
       const y = base?.year ?? todayYear;
       const m = base?.month ?? todayMonth;

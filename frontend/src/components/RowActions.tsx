@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
+import { computeFloatingPosition } from '../utils/floatingPosition';
+import { useFloatingPopover } from './useFloatingPopover';
 
 export interface RowActionItem {
   key: string;
@@ -32,94 +34,74 @@ export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsPro
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+  }, []);
 
-    const handleMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const inTrigger = containerRef.current?.contains(target) ?? false;
-      const inMenu = menuRef.current?.contains(target) ?? false;
-      if (!inTrigger && !inMenu) {
-        setOpen(false);
-      }
-    };
+  const repositionMenu = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const measured = menuRef.current?.getBoundingClientRect();
+    const hasDivider =
+      items.some((item) => !item.danger) && items.some((item) => item.danger);
+    const floatingWidth = measured?.width && measured.width > 0 ? measured.width : 188;
+    const floatingHeight =
+      measured?.height && measured.height > 0
+        ? measured.height
+        : items.length * 36 + (hasDivider ? 10 : 0) + 16;
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        setOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
+    const pos = computeFloatingPosition({
+      triggerRect: rect,
+      floatingWidth,
+      floatingHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: 'right',
+      gap: 4,
+      margin: 8,
+      maxHeightLimit: 320,
+    });
+    setCoords({ top: pos.top, left: pos.left });
+  }, [items]);
 
-      if (event.key === 'Tab') {
-        setOpen(false);
-        return;
-      }
+  const handleMenuKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const menuEl = menuRef.current;
+    if (!menuEl) return;
+    const buttons = Array.from(
+      menuEl.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
+    );
+    if (buttons.length === 0) return;
+    event.preventDefault();
+    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === 'ArrowDown'
+        ? currentIndex < 0
+          ? 0
+          : (currentIndex + 1) % buttons.length
+        : currentIndex <= 0
+          ? buttons.length - 1
+          : currentIndex - 1;
+    buttons[nextIndex]?.focus();
+  }, []);
 
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const menuEl = menuRef.current;
-        if (!menuEl) return;
-        const buttons = Array.from(
-          menuEl.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
-        );
-        if (buttons.length === 0) return;
-        event.preventDefault();
-        const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        const nextIndex =
-          event.key === 'ArrowDown'
-            ? currentIndex < 0
-              ? 0
-              : (currentIndex + 1) % buttons.length
-            : currentIndex <= 0
-              ? buttons.length - 1
-              : currentIndex - 1;
-        buttons[nextIndex]?.focus();
-      }
-    };
-
-    const handleScroll = (event: Event) => {
-      const target = event.target as Node | null;
-      if (menuRef.current && target && menuRef.current.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-
-    const handleResize = () => {
-      setOpen(false);
-    };
-
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [open]);
+  useFloatingPopover({
+    open,
+    triggerContainerRef: containerRef,
+    triggerRef,
+    floatingRef: menuRef,
+    onClose: closeMenu,
+    onReposition: repositionMenu,
+    onKeyDown: handleMenuKeyDown,
+  });
 
   if (!primary && items.length === 0) {
     return <span>—</span>;
   }
 
   const toggleMenu = () => {
-    if (!open && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const menuWidth = 188;
-      const hasDivider =
-        items.some((item) => !item.danger) && items.some((item) => item.danger);
-      const estimatedHeight = items.length * 36 + (hasDivider ? 10 : 0) + 16;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
-      const top = openUp
-        ? Math.max(8, rect.top - estimatedHeight - 4)
-        : Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - estimatedHeight - 8));
-      const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
-      setCoords({ top, left });
+    if (!open) {
+      repositionMenu();
     }
     setOpen((prev) => !prev);
   };

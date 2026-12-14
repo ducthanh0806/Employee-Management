@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { computeFloatingPosition } from '../utils/floatingPosition';
+import { useFloatingPopover } from './useFloatingPopover';
 
 export interface CustomSelectOption {
   value: string;
@@ -53,109 +55,78 @@ export function CustomSelect({
   const selectedOption = options.find((opt) => opt.value === value);
   const displayLabel = selectedOption?.label ?? placeholder ?? '';
 
-  useEffect(() => {
-    if (!open) return;
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+  }, []);
 
-    const handleMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const inTrigger = wrapperRef.current?.contains(target) ?? false;
-      const inMenu = menuRef.current?.contains(target) ?? false;
-      if (!inTrigger && !inMenu) {
-        setOpen(false);
-      }
-    };
+  const repositionMenu = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const measured = menuRef.current?.getBoundingClientRect();
+    const maxAllowedWidth = Math.min(360, window.innerWidth - 16);
+    const minWidth = Math.min(Math.max(112, Math.round(rect.width)), maxAllowedWidth);
+    const floatingWidth =
+      measured?.width && measured.width > 0 ? Math.min(measured.width, maxAllowedWidth) : minWidth;
+    const floatingHeight =
+      measured?.height && measured.height > 0
+        ? measured.height
+        : Math.min(260, Math.max(60, options.length * 42 + 16));
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        setOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
+    const pos = computeFloatingPosition({
+      triggerRect: rect,
+      floatingWidth,
+      floatingHeight,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: menuAlign,
+      gap: 6,
+      margin: 8,
+      maxHeightLimit: 260,
+    });
 
-      if (event.key === 'Tab') {
-        setOpen(false);
-        return;
-      }
+    setCoords({
+      top: pos.top,
+      left: pos.left,
+      minWidth,
+      maxHeight: pos.maxHeight,
+    });
+  }, [options.length, menuAlign]);
 
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const menuEl = menuRef.current;
-        if (!menuEl) return;
-        const buttons = Array.from(
-          menuEl.querySelectorAll<HTMLButtonElement>('button[role="option"]:not(:disabled)'),
-        );
-        if (buttons.length === 0) return;
-        event.preventDefault();
-        const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
-        const nextIndex =
-          event.key === 'ArrowDown'
-            ? currentIndex < 0
-              ? 0
-              : (currentIndex + 1) % buttons.length
-            : currentIndex <= 0
-              ? buttons.length - 1
-              : currentIndex - 1;
-        buttons[nextIndex]?.focus();
-      }
-    };
+  const handleMenuKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const menuEl = menuRef.current;
+    if (!menuEl) return;
+    const buttons = Array.from(
+      menuEl.querySelectorAll<HTMLButtonElement>('button[role="option"]:not(:disabled)'),
+    );
+    if (buttons.length === 0) return;
+    event.preventDefault();
+    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === 'ArrowDown'
+        ? currentIndex < 0
+          ? 0
+          : (currentIndex + 1) % buttons.length
+        : currentIndex <= 0
+          ? buttons.length - 1
+          : currentIndex - 1;
+    buttons[nextIndex]?.focus();
+  }, []);
 
-    const handleScroll = (event: Event) => {
-      const target = event.target as Node | null;
-      if (menuRef.current && target && menuRef.current.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-
-    const handleResize = () => {
-      setOpen(false);
-    };
-
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [open]);
+  useFloatingPopover({
+    open,
+    triggerContainerRef: wrapperRef,
+    triggerRef,
+    floatingRef: menuRef,
+    onClose: closeMenu,
+    onReposition: repositionMenu,
+    onKeyDown: handleMenuKeyDown,
+  });
 
   const handleToggle = () => {
     if (disabled) return;
-    if (!open && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      const estimatedMenuHeight = Math.min(260, Math.max(60, options.length * 42 + 16));
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      const openUp = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
-      const maxHeight = Math.max(
-        120,
-        Math.min(260, (openUp ? spaceAbove : spaceBelow) - 14),
-      );
-      const actualHeight = Math.min(estimatedMenuHeight, maxHeight);
-      const top = openUp
-        ? Math.max(8, rect.top - actualHeight - 6)
-        : Math.min(rect.bottom + 6, Math.max(8, window.innerHeight - actualHeight - 8));
-
-      const minWidth = Math.max(112, Math.round(rect.width));
-      const maxAllowedWidth = Math.min(360, window.innerWidth - 16);
-      const clampedMinWidth = Math.min(minWidth, maxAllowedWidth);
-      const preferredLeft =
-        menuAlign === 'right' ? rect.right - clampedMinWidth : rect.left;
-      const left = Math.max(
-        8,
-        Math.min(preferredLeft, window.innerWidth - clampedMinWidth - 8),
-      );
-
-      setCoords({
-        top,
-        left,
-        minWidth: clampedMinWidth,
-        maxHeight,
-      });
+    if (!open) {
+      repositionMenu();
     }
     setOpen((prev) => !prev);
   };

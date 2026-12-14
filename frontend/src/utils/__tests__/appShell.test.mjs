@@ -10,6 +10,10 @@ import {
   resolveRouteTitleKey,
   ROUTE_TITLE_KEYS,
 } from '../pageTitle.ts';
+import {
+  computeFloatingPosition,
+  shouldDismissOnScroll,
+} from '../floatingPosition.ts';
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -88,5 +92,55 @@ describe('pageTitle utilities', () => {
     );
     assert.equal(formatDocumentTitle(null, 'Quản lý Nhân sự'), 'Quản lý Nhân sự');
     assert.equal(formatDocumentTitle('   ', 'Quản lý Nhân sự'), 'Quản lý Nhân sự');
+  });
+});
+
+describe('floatingPosition utilities', () => {
+  it('opens downward when sufficient space exists below trigger', () => {
+    const pos = computeFloatingPosition({
+      triggerRect: { top: 100, bottom: 138, left: 40, right: 200, width: 160, height: 38 },
+      floatingWidth: 200,
+      floatingHeight: 180,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      align: 'left',
+      gap: 6,
+      margin: 8,
+    });
+    assert.equal(pos.openUp, false);
+    assert.equal(pos.top, 144);
+    assert.equal(pos.left, 40);
+  });
+
+  it('flips upward when near bottom edge of viewport', () => {
+    const pos = computeFloatingPosition({
+      triggerRect: { top: 720, bottom: 750, left: 1180, right: 1250, width: 70, height: 30 },
+      floatingWidth: 188,
+      floatingHeight: 160,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      align: 'right',
+      gap: 4,
+      margin: 8,
+    });
+    assert.equal(pos.openUp, true);
+    assert.equal(pos.top, 556);
+    assert.equal(pos.left, 1062);
+  });
+
+  it('clamps left position within viewport margins', () => {
+    const pos = computeFloatingPosition({
+      triggerRect: { top: 100, bottom: 138, left: 320, right: 380, width: 60, height: 38 },
+      floatingWidth: 300,
+      floatingHeight: 200,
+      viewportWidth: 390,
+      viewportHeight: 844,
+      align: 'left',
+    });
+    assert.equal(pos.left, 82);
+  });
+
+  it('dismisses on external scroll and null target', () => {
+    assert.equal(shouldDismissOnScroll(null, null, null), true);
   });
 });
