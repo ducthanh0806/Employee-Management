@@ -770,53 +770,55 @@ export function App() {
         </div>
       </aside>
 
-      <div className="app-main">
-        <header className="app-topbar no-print">
-          <button
-            ref={toggleBtnRef}
-            type="button"
-            className="topbar-sidebar-toggle"
-            onClick={toggleSidebarControl}
-            aria-label={toggleLabel}
-            aria-expanded={toggleState.expanded}
-            aria-controls="main-sidebar-nav"
-            onMouseEnter={() => setToggleTooltipOpen(true)}
-            onMouseLeave={() => setToggleTooltipOpen(false)}
-            onFocus={() => setToggleTooltipOpen(true)}
-            onBlur={() => setToggleTooltipOpen(false)}
-          >
-            <PanelLeftIcon size={18} />
-          </button>
+      <header className="app-topbar no-print">
+        <button
+          ref={toggleBtnRef}
+          type="button"
+          className="topbar-sidebar-toggle"
+          onClick={toggleSidebarControl}
+          aria-label={toggleLabel}
+          aria-expanded={toggleState.expanded}
+          aria-controls="main-sidebar-nav"
+          onMouseEnter={() => setToggleTooltipOpen(true)}
+          onMouseLeave={() => {
+            if (document.activeElement !== toggleBtnRef.current) {
+              setToggleTooltipOpen(false);
+            }
+          }}
+          onFocus={() => setToggleTooltipOpen(true)}
+          onBlur={() => setToggleTooltipOpen(false)}
+        >
+          <PanelLeftIcon size={18} />
+        </button>
 
-          {toggleTooltipOpen &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                ref={toggleTooltipRef}
-                role="tooltip"
-                aria-hidden="true"
-                className="row-action-tooltip topbar-sidebar-tooltip"
-                style={
-                  toggleTooltipCoords
-                    ? { top: toggleTooltipCoords.top, left: toggleTooltipCoords.left, opacity: 1 }
-                    : { top: -9999, left: -9999, opacity: 0 }
-                }
-              >
-                {toggleLabel}
-              </div>,
-              document.body,
-            )}
+        {toggleTooltipOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              ref={toggleTooltipRef}
+              role="tooltip"
+              aria-hidden="true"
+              className="row-action-tooltip topbar-sidebar-tooltip"
+              style={
+                toggleTooltipCoords
+                  ? { top: toggleTooltipCoords.top, left: toggleTooltipCoords.left, opacity: 1 }
+                  : { top: -9999, left: -9999, opacity: 0 }
+              }
+            >
+              {toggleLabel}
+            </div>,
+            document.body,
+          )}
 
-          <div className="topbar-right">
-            <AppPreferencesControls />
-            <NotificationBell />
-          </div>
-        </header>
+        <div className="topbar-right">
+          <AppPreferencesControls />
+          <NotificationBell />
+        </div>
+      </header>
 
-        <main ref={contentRef} className="app-content">
-          {routesContent}
-        </main>
-      </div>
+      <main ref={contentRef} className="app-content">
+        {routesContent}
+      </main>
     </div>
   );
 }

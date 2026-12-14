@@ -196,12 +196,18 @@ test.describe('App Shell Smoke Tests', () => {
       expect(collapsedBox!.width).toBeLessThanOrEqual(70);
     }).toPass();
 
+    // Toggle button stays at the exact same position after sidebar collapse
+    const collapsedToggleBox = await toggleBtn.boundingBox();
+    expect(collapsedToggleBox).not.toBeNull();
+    expect(Math.abs(collapsedToggleBox!.x - toggleBox!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(collapsedToggleBox!.y - toggleBox!.y)).toBeLessThanOrEqual(1);
+
     // Ctrl+B toggles sidebar back open; ignored when typing inside search input
     await page.keyboard.press('Control+b');
     await expect(sidebar).not.toHaveClass(/is-collapsed/);
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Tab onto toggle button -> tooltip visible without duplicate aria-describedby; Enter collapses & Space expands
+    // Tab onto toggle button -> tooltip visible without duplicate aria-describedby; Enter collapses & Space expands while keeping tooltip visible
     await page.locator('.sidebar-logout-btn').focus();
     await page.keyboard.press('Tab');
     await expect(toggleBtn).toBeFocused();
@@ -211,10 +217,14 @@ test.describe('App Shell Smoke Tests', () => {
     await page.keyboard.press('Enter');
     await expect(sidebar).toHaveClass(/is-collapsed/);
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(headerTooltip).toBeVisible();
+    await expect(headerTooltip).toContainText('Mở rộng thanh bên');
 
     await page.keyboard.press('Space');
     await expect(sidebar).not.toHaveClass(/is-collapsed/);
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(headerTooltip).toBeVisible();
+    await expect(headerTooltip).toContainText('Thu gọn thanh bên');
 
     const searchInput = page.locator('.toolbar input[type="text"], .filter-bar input[type="text"], input[type="search"]').first();
     if ((await searchInput.count()) > 0) {
