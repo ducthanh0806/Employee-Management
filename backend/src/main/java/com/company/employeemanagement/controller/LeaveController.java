@@ -1,5 +1,7 @@
 package com.company.employeemanagement.controller;
 
+import com.company.employeemanagement.dto.LeaveBulkApproveRequest;
+import com.company.employeemanagement.dto.LeaveBulkApproveResponse;
 import com.company.employeemanagement.dto.LeaveCreateRequest;
 import com.company.employeemanagement.dto.LeaveRequestResponse;
 import com.company.employeemanagement.dto.LeaveReviewRequest;
@@ -54,6 +56,11 @@ public class LeaveController {
             @RequestParam(required = false) String keyword,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return leaveService.searchLeaves(departmentId, status, leaveType, keyword, pageable);
+    }
+
+    @PutMapping("/bulk-approve")
+    public LeaveBulkApproveResponse bulkApprove(@Valid @RequestBody LeaveBulkApproveRequest request) {
+        return leaveService.bulkApproveLeaves(request);
     }
 
     @PutMapping("/{id}/approve")

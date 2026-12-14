@@ -66,3 +66,22 @@ export interface LeaveCreatePayload {
 export interface LeaveReviewPayload {
   reviewNote: string | null;
 }
+
+export interface LeaveBulkApprovePayload {
+  ids: number[];
+  reviewNote?: string | null;
+}
+
+export interface LeaveBulkApproveItemResult {
+  id: number;
+  success: boolean;
+  message: string;
+  item: LeaveRequestItem | null;
+}
+
+export interface LeaveBulkApproveResponse {
+  total: number;
+  succeeded: number;
+  failed: number;
+  results: LeaveBulkApproveItemResult[];
+}

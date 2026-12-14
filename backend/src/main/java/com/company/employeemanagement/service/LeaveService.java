@@ -1,6 +1,9 @@
 package com.company.employeemanagement.service;
 
 import com.company.employeemanagement.config.AttendanceConfig.AttendanceProperties;
+import com.company.employeemanagement.dto.LeaveBulkApproveItemResult;
+import com.company.employeemanagement.dto.LeaveBulkApproveRequest;
+import com.company.employeemanagement.dto.LeaveBulkApproveResponse;
 import com.company.employeemanagement.dto.LeaveCreateRequest;
 import com.company.employeemanagement.dto.LeaveRequestResponse;
 import com.company.employeemanagement.dto.LeaveReviewRequest;
@@ -35,6 +38,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -42,7 +46,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -64,6 +72,7 @@ public class LeaveService {
     private final AttendanceService attendanceService;
     private final NotificationService notificationService;
     private final Clock clock;
+    private final TransactionTemplate requiresNewTx;
 
     public LeaveService(
             LeaveRequestRepository leaveRequestRepository,
@@ -74,7 +83,8 @@ public class LeaveService {
             AttendanceProperties properties,
             AttendanceService attendanceService,
             NotificationService notificationService,
-            Clock clock) {
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.leaveRequestRepository = leaveRequestRepository;
         this.employeeRepository = employeeRepository;
         this.attendanceRecordRepository = attendanceRecordRepository;
@@ -84,6 +94,48 @@ public class LeaveService {
         this.attendanceService = attendanceService;
         this.notificationService = notificationService;
         this.clock = clock;
+        this.requiresNewTx = new TransactionTemplate(transactionManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public LeaveBulkApproveResponse bulkApproveLeaves(LeaveBulkApproveRequest request) {
+        if (request == null || request.ids() == null || request.ids().isEmpty()) {
+            throw new BadRequestException("Danh sách đơn nghỉ phép không được để trống");
+        }
+        Set<Long> uniqueIds = new LinkedHashSet<>();
+        for (Long id : request.ids()) {
+            if (id != null) {
+                uniqueIds.add(id);
+            }
+        }
+        if (uniqueIds.isEmpty()) {
+            throw new BadRequestException("Danh sách đơn nghỉ phép không được để trống");
+        }
+
+        LeaveReviewRequest reviewRequest = new LeaveReviewRequest(request.reviewNote());
+        List<LeaveBulkApproveItemResult> results = new ArrayList<>(uniqueIds.size());
+        int succeeded = 0;
+        int failed = 0;
+
+        for (Long id : uniqueIds) {
+            try {
+                LeaveRequestResponse approved = requiresNewTx.execute(status -> approveLeave(id, reviewRequest));
+                results.add(new LeaveBulkApproveItemResult(id, true, "Đã duyệt đơn nghỉ phép", approved));
+                succeeded++;
+            } catch (AccessDeniedException | ResourceNotFoundException | BadRequestException | DuplicateResourceException ex) {
+                results.add(new LeaveBulkApproveItemResult(id, false, ex.getMessage(), null));
+                failed++;
+            } catch (RuntimeException ex) {
+                String message = StringUtils.hasText(ex.getMessage())
+                        ? ex.getMessage()
+                        : "Không thể duyệt đơn nghỉ phép";
+                results.add(new LeaveBulkApproveItemResult(id, false, message, null));
+                failed++;
+            }
+        }
+
+        return new LeaveBulkApproveResponse(results.size(), succeeded, failed, results);
     }
 
     public LeaveRequestResponse createLeave(LeaveCreateRequest request) {

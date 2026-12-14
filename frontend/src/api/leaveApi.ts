@@ -1,6 +1,8 @@
 import { requestJson } from './employeeApi';
 import type { PageResponse } from '../types/employee';
 import type {
+  LeaveBulkApprovePayload,
+  LeaveBulkApproveResponse,
   LeaveCreatePayload,
   LeaveRequestItem,
   LeaveReviewPayload,
@@ -89,5 +91,17 @@ export async function rejectLeaveRequest(
 export async function cancelLeaveRequest(id: number): Promise<LeaveRequestItem> {
   return requestJson<LeaveRequestItem>(`/leave/${id}/cancel`, {
     method: 'PUT',
+  });
+}
+
+export async function bulkApproveLeaveRequests(
+  payload: LeaveBulkApprovePayload,
+): Promise<LeaveBulkApproveResponse> {
+  return requestJson<LeaveBulkApproveResponse>('/leave/bulk-approve', {
+    method: 'PUT',
+    body: JSON.stringify({
+      ids: payload.ids,
+      reviewNote: payload.reviewNote?.trim() || null,
+    }),
   });
 }

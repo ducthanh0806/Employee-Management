@@ -83,7 +83,7 @@ public class SecurityConfig {
 
                     auth.requestMatchers(HttpMethod.GET, "/api/leave/me").authenticated();
                     auth.requestMatchers(HttpMethod.GET, "/api/leave").hasAnyRole("ADMIN", "MANAGER");
-                    auth.requestMatchers(HttpMethod.PUT, "/api/leave/*/approve", "/api/leave/*/reject")
+                    auth.requestMatchers(HttpMethod.PUT, "/api/leave/*/approve", "/api/leave/*/reject", "/api/leave/bulk-approve")
                             .hasAnyRole("ADMIN", "MANAGER");
                     auth.requestMatchers("/api/leave/**").authenticated();
 

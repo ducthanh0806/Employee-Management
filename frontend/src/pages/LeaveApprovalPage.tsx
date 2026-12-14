@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { ApiException } from '../api/employeeApi';
 import {
   approveLeaveRequest,
+  bulkApproveLeaveRequests,
   cancelLeaveRequest,
   fetchLeavesForApproval,
   rejectLeaveRequest,
@@ -72,6 +73,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [bulkNotice, setBulkNotice] = useState<string | null>(null);
+  const [bulkApproving, setBulkApproving] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<LeaveRequestItem | null>(null);
 
   const effectiveDeptId =
@@ -244,6 +246,59 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
     );
   };
 
+  const handleBulkApprove = async () => {
+    if (selectedIds.length === 0 || bulkApproving) return;
+    setBulkApproving(true);
+    setError(null);
+    setSuccessMsg(null);
+    setBulkNotice(null);
+    try {
+      const result = await bulkApproveLeaveRequests({
+        ids: selectedIds,
+        reviewNote: null,
+      });
+      if (result.succeeded > 0) {
+        setSuccessMsg(
+          t('leave.bulkApproveSummary', {
+            succeeded: result.succeeded,
+            total: result.total,
+          }),
+        );
+        emitNotificationsRefresh();
+      }
+      if (result.failed > 0) {
+        const details = result.results
+          .filter((item) => !item.success)
+          .map((item) => {
+            const matchedRow = rows.find((row) => row.id === item.id);
+            const name = matchedRow
+              ? `${matchedRow.employeeName} (${matchedRow.employeeCode})`
+              : `#${item.id}`;
+            return t('leave.bulkApproveFailedItem', {
+              id: item.id,
+              name,
+              reason: item.message,
+            });
+          })
+          .join('; ');
+        setBulkNotice(
+          t('leave.bulkApprovePartial', {
+            failed: result.failed,
+            total: result.total,
+            details,
+          }),
+        );
+      }
+      await loadLeaves();
+    } catch (err) {
+      setError(
+        err instanceof ApiException ? err.message : t('leave.bulkApproveError'),
+      );
+    } finally {
+      setBulkApproving(false);
+    }
+  };
+
   return (
     <ListPageLayout>
       <div className="header">
@@ -325,6 +380,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
+              disabled={bulkApproving}
               onClick={() => {
                 setSelectedIds([]);
                 setBulkNotice(null);
@@ -335,10 +391,12 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              title={t('leave.bulkApproveNeedApi')}
-              onClick={() => setBulkNotice(t('leave.bulkApproveNeedApi'))}
+              disabled={bulkApproving}
+              onClick={handleBulkApprove}
             >
-              {t('leave.bulkApproveBtn', { count: selectedIds.length })}
+              {bulkApproving
+                ? t('leave.bulkApproving')
+                : t('leave.bulkApproveBtn', { count: selectedIds.length })}
             </button>
           </div>
         </div>
