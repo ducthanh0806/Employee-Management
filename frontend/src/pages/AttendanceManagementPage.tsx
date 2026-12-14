@@ -282,17 +282,13 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
         </div>
         <div className="summary-strip-card">
           <span className="summary-strip-label">{t('attendance.summary.lateAlerts')}</span>
-          <strong
-            className={`summary-strip-value${pageStats.lateAlertCount > 0 ? ' is-warning' : ''}`}
-          >
+          <strong className="summary-strip-value">
             {pageStats.lateAlertCount}
           </strong>
         </div>
         <div className="summary-strip-card">
           <span className="summary-strip-label">{t('attendance.summary.absentAlerts')}</span>
-          <strong
-            className={`summary-strip-value${pageStats.absentAlertCount > 0 ? ' is-danger' : ''}`}
-          >
+          <strong className="summary-strip-value">
             {pageStats.absentAlertCount}
           </strong>
         </div>
@@ -344,15 +340,8 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
                 </tr>
               ) : (
                 rows.map((row) => {
-                  const hasAbsentAlert = row.summary.absentDays > 0;
-                  const hasLateAlert = row.summary.lateDays >= 3;
-                  const rowClass = hasAbsentAlert
-                    ? 'row-alert-danger'
-                    : hasLateAlert
-                      ? 'row-alert-warning'
-                      : row.employeeStatus === 'RESIGNED'
-                        ? 'row-resigned'
-                        : undefined;
+                  const rowClass =
+                    row.employeeStatus === 'RESIGNED' ? 'row-resigned' : undefined;
                   return (
                     <tr key={row.employeeId} className={rowClass}>
                       <td>
@@ -387,11 +376,7 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
                       <td className="cell-nowrap col-num">{row.summary.presentOnTimeDays}</td>
                       <td className="col-num">
                         <div className="cell-stack">
-                          <span
-                            className={`cell-nowrap cell-metric-num${
-                              hasLateAlert ? ' is-warning' : ''
-                            }`}
-                          >
+                          <span className="cell-nowrap cell-metric-num">
                             {row.summary.lateDays} / {row.summary.earlyLeaveDays}
                           </span>
                           <span className="cell-secondary cell-nowrap">
@@ -400,9 +385,7 @@ export function AttendanceManagementPage({ departments }: AttendanceManagementPa
                         </div>
                       </td>
                       <td className="cell-nowrap col-num">
-                        <span
-                          className={`cell-metric-num${hasAbsentAlert ? ' is-danger' : ''}`}
-                        >
+                        <span className="cell-metric-num">
                           {row.summary.absentDays}
                         </span>
                       </td>

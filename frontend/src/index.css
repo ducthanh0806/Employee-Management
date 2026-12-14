@@ -41,8 +41,6 @@
   --color-urgent-text: #991b1b;
   --color-urgent-border: #f87171;
   --color-danger-border: #dc2626;
-  --color-row-warning-bg: #fffbeb;
-  --color-row-danger-bg: #fef2f2;
 
   font-family: var(--font-body);
   color: var(--color-on-surface);
@@ -374,14 +372,6 @@ th.col-num .sort-header-btn {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-on-surface);
-}
-
-.cell-metric-num.is-warning {
-  color: var(--color-warning);
-}
-
-.cell-metric-num.is-danger {
-  color: var(--color-error);
 }
 
 table {
@@ -2985,8 +2975,6 @@ td {
   --color-urgent-text: #fee2e2;
   --color-urgent-border: #f87171;
   --color-danger-border: #f87171;
-  --color-row-warning-bg: rgba(217, 119, 6, 0.1);
-  --color-row-danger-bg: rgba(220, 38, 38, 0.12);
 }
 
 :root[data-theme='dark'] .card {
@@ -5288,14 +5276,6 @@ td {
   color: var(--color-on-surface);
 }
 
-.summary-strip-value.is-warning {
-  color: var(--color-warning);
-}
-
-.summary-strip-value.is-danger {
-  color: var(--color-error);
-}
-
 .summary-strip-sub {
   font-size: 13px;
   color: var(--color-text-secondary);
@@ -5305,14 +5285,6 @@ td {
   background: var(--color-surface-container);
   font-weight: 700;
   border-top: 2px solid var(--color-outline-variant);
-}
-
-.row-alert-warning td:not([colspan]) {
-  background: var(--color-row-warning-bg);
-}
-
-.row-alert-danger td:not([colspan]) {
-  background: var(--color-row-danger-bg);
 }
 
 .bulk-action-bar {
@@ -5698,16 +5670,6 @@ td {
 :root[data-theme='dark'] .table-wrapper-sticky:not(.table-no-sticky-last-col).can-scroll-right thead th:last-child,
 :root[data-theme='dark'] .table-wrapper-sticky:not(.table-no-sticky-last-col).can-scroll-right tbody td:last-child:not([colspan]) {
   box-shadow: -6px 0 14px -4px rgba(0, 0, 0, 0.52);
-}
-
-.table-wrapper-sticky tbody tr.row-alert-warning td:not([colspan]) {
-  background-color: var(--color-surface);
-  background-image: linear-gradient(var(--color-row-warning-bg), var(--color-row-warning-bg));
-}
-
-.table-wrapper-sticky tbody tr.row-alert-danger td:not([colspan]) {
-  background-color: var(--color-surface);
-  background-image: linear-gradient(var(--color-row-danger-bg), var(--color-row-danger-bg));
 }
 
 .table-wrapper-sticky tbody tr:hover td:not([colspan]) {
