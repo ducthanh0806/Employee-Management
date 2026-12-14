@@ -16,6 +16,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { PaginationBar } from '../components/PaginationBar';
 import { PayrollEditModal } from '../components/PayrollEditModal';
+import { LockIcon, PencilIcon } from '../components/ActionIcons';
 import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import { formatMonthYear } from '../utils/dateFormat';
@@ -460,21 +461,24 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
                             <span className="cell-secondary">{t('payroll.locked')}</span>
                           ) : (
                             <RowActions
-                              primary={{
-                                label: t('common.edit'),
-                                variant: 'outlined',
-                                onClick: () => setEditingRecord(row),
-                                title: `${t('common.edit')}: ${row.employeeName}`,
-                              }}
-                              items={[
+                              ariaLabel={t('common.actions')}
+                              actions={[
+                                {
+                                  key: 'edit',
+                                  label: `${t('common.edit')}: ${row.employeeName}`,
+                                  icon: <PencilIcon />,
+                                  onClick: () => setEditingRecord(row),
+                                },
                                 {
                                   key: 'finalize',
                                   label:
                                     finalizingId === row.id
                                       ? t('payroll.finalizing')
-                                      : t('payroll.finalizeBtn'),
+                                      : `${t('payroll.finalizeBtn')}: ${row.employeeName}`,
+                                  icon: <LockIcon />,
+                                  variant: 'primary',
                                   disabled: finalizingId === row.id || isBeforeMonthEnd,
-                                  title: disabledReason,
+                                  disabledReason,
                                   onClick: () => setFinalizeTarget(row),
                                 },
                               ]}

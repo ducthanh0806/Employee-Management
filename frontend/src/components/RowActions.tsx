@@ -1,209 +1,195 @@
-import { useCallback, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { useLanguage } from '../context/LanguageContext';
-import { computeFloatingPosition } from '../utils/floatingPosition';
-import { useFloatingPopover } from './useFloatingPopover';
+import {
+  canActivateRowAction,
+  computeTooltipPosition,
+  partitionRowActions,
+  resolveRowActionTooltip,
+  type RowActionVariant,
+} from '../utils/rowActions';
+
+export type { RowActionVariant };
 
 export interface RowActionItem {
   key: string;
   label: string;
-  onClick: () => void;
-  danger?: boolean;
+  icon: ReactNode;
+  variant?: RowActionVariant;
   disabled?: boolean;
-  title?: string;
+  disabledReason?: string;
+  prominent?: boolean;
+  onClick: () => void;
 }
 
 export interface RowActionsProps {
-  primary?: {
-    label: string;
-    onClick: () => void;
-    variant?: 'secondary' | 'outlined' | 'primary';
-    disabled?: boolean;
-    title?: string;
-    ariaLabel?: string;
-  };
-  items?: RowActionItem[];
-  moreAriaLabel?: string;
+  actions: RowActionItem[];
+  ariaLabel?: string;
 }
 
-export function RowActions({ primary, items = [], moreAriaLabel }: RowActionsProps) {
-  const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+interface ActiveTooltipState {
+  key: string;
+  text: string;
+  triggerEl: HTMLButtonElement;
+}
 
-  const closeMenu = useCallback(() => {
-    setOpen(false);
+export function RowActions({ actions, ariaLabel }: RowActionsProps) {
+  const tooltipId = useId();
+  const [activeTooltip, setActiveTooltip] = useState<ActiveTooltipState | null>(null);
+  const [tooltipCoords, setTooltipCoords] = useState<{ top: number; left: number } | null>(
+    null,
+  );
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+
+  const { normal, danger, hasDangerGroupSeparator } = useMemo(
+    () => partitionRowActions(actions),
+    [actions],
+  );
+
+  const hideTooltip = useCallback(() => {
+    setActiveTooltip(null);
+    setTooltipCoords(null);
   }, []);
 
-  const repositionMenu = useCallback(() => {
-    if (!triggerRef.current || typeof window === 'undefined') return;
-    const rect = triggerRef.current.getBoundingClientRect();
-    const measured = menuRef.current?.getBoundingClientRect();
-    const hasDivider =
-      items.some((item) => !item.danger) && items.some((item) => item.danger);
-    const floatingWidth = measured?.width && measured.width > 0 ? measured.width : 188;
-    const floatingHeight =
-      measured?.height && measured.height > 0
-        ? measured.height
-        : items.length * 36 + (hasDivider ? 10 : 0) + 16;
+  const showTooltip = useCallback(
+    (action: RowActionItem, triggerEl: HTMLButtonElement) => {
+      setActiveTooltip({
+        key: action.key,
+        text: resolveRowActionTooltip(action),
+        triggerEl,
+      });
+    },
+    [],
+  );
 
-    const pos = computeFloatingPosition({
-      triggerRect: rect,
-      floatingWidth,
-      floatingHeight,
+  const updateTooltipPosition = useCallback(() => {
+    if (!activeTooltip || !tooltipRef.current || typeof window === 'undefined') return;
+    const triggerRect = activeTooltip.triggerEl.getBoundingClientRect();
+    const tooltipRect = tooltipRef.current.getBoundingClientRect();
+    const pos = computeTooltipPosition({
+      triggerRect,
+      tooltipWidth: tooltipRect.width > 0 ? tooltipRect.width : 160,
+      tooltipHeight: tooltipRect.height > 0 ? tooltipRect.height : 32,
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
-      align: 'right',
-      gap: 4,
-      margin: 8,
-      maxHeightLimit: 320,
     });
-    setCoords({ top: pos.top, left: pos.left });
-  }, [items]);
+    setTooltipCoords({ top: pos.top, left: pos.left });
+  }, [activeTooltip]);
 
-  const handleMenuKeyDown = useCallback((event: KeyboardEvent) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    const menuEl = menuRef.current;
-    if (!menuEl) return;
-    const buttons = Array.from(
-      menuEl.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)'),
-    );
-    if (buttons.length === 0) return;
-    event.preventDefault();
-    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const nextIndex =
-      event.key === 'ArrowDown'
-        ? currentIndex < 0
-          ? 0
-          : (currentIndex + 1) % buttons.length
-        : currentIndex <= 0
-          ? buttons.length - 1
-          : currentIndex - 1;
-    buttons[nextIndex]?.focus();
-  }, []);
+  useLayoutEffect(() => {
+    if (!activeTooltip) return;
+    updateTooltipPosition();
+  }, [activeTooltip, updateTooltipPosition]);
 
-  useFloatingPopover({
-    open,
-    triggerContainerRef: containerRef,
-    triggerRef,
-    floatingRef: menuRef,
-    onClose: closeMenu,
-    onReposition: repositionMenu,
-    onKeyDown: handleMenuKeyDown,
-  });
+  useEffect(() => {
+    if (!activeTooltip) return;
+    const handleDismiss = () => hideTooltip();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        hideTooltip();
+      }
+    };
+    window.addEventListener('scroll', handleDismiss, true);
+    window.addEventListener('resize', handleDismiss);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', handleDismiss, true);
+      window.removeEventListener('resize', handleDismiss);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeTooltip, hideTooltip]);
 
-  if (!primary && items.length === 0) {
-    return <span>—</span>;
+  if (actions.length === 0) {
+    return <span className="row-actions-empty">—</span>;
   }
 
-  const toggleMenu = () => {
-    if (!open) {
-      repositionMenu();
+  const handleActionClick = (
+    event: MouseEvent<HTMLButtonElement>,
+    action: RowActionItem,
+  ) => {
+    if (!canActivateRowAction(action)) {
+      event.preventDefault();
+      return;
     }
-    setOpen((prev) => !prev);
+    hideTooltip();
+    action.onClick();
   };
 
-  const primaryVariant = primary?.variant ?? 'secondary';
-  const safeItems = items.filter((item) => !item.danger);
-  const dangerItems = items.filter((item) => item.danger);
+  const renderButton = (action: RowActionItem) => {
+    const variant = action.variant ?? 'default';
+    const isDisabled = Boolean(action.disabled);
+    const isTooltipOpen = activeTooltip?.key === action.key;
+    const classNames = [
+      'row-action-btn',
+      `is-${variant}`,
+      action.prominent ? 'is-prominent' : '',
+      isDisabled ? 'is-disabled' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
-  const dropdownMenu =
-    open && typeof document !== 'undefined'
+    return (
+      <button
+        key={action.key}
+        type="button"
+        className={classNames}
+        aria-label={action.label}
+        aria-disabled={isDisabled ? 'true' : undefined}
+        aria-describedby={isTooltipOpen ? tooltipId : undefined}
+        onClick={(event) => handleActionClick(event, action)}
+        onMouseEnter={(event) => showTooltip(action, event.currentTarget)}
+        onMouseLeave={() => {
+          setActiveTooltip((prev) => (prev?.key === action.key ? null : prev));
+        }}
+        onFocus={(event) => showTooltip(action, event.currentTarget)}
+        onBlur={() => {
+          setActiveTooltip((prev) => (prev?.key === action.key ? null : prev));
+        }}
+      >
+        <span className="row-action-icon" aria-hidden="true">
+          {action.icon}
+        </span>
+      </button>
+    );
+  };
+
+  const tooltipPortal =
+    activeTooltip && typeof document !== 'undefined'
       ? createPortal(
           <div
-            ref={menuRef}
-            className="row-action-dropdown"
-            role="menu"
-            style={{ top: coords.top, left: coords.left }}
-            onClick={(e) => e.stopPropagation()}
+            ref={tooltipRef}
+            id={tooltipId}
+            role="tooltip"
+            className="row-action-tooltip"
+            style={
+              tooltipCoords
+                ? { top: tooltipCoords.top, left: tooltipCoords.left, opacity: 1 }
+                : { top: -9999, left: -9999, opacity: 0 }
+            }
           >
-            {safeItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                role="menuitem"
-                className="row-action-dropdown-item"
-                disabled={item.disabled}
-                title={item.title ?? item.label}
-                aria-label={item.label}
-                onClick={() => {
-                  setOpen(false);
-                  item.onClick();
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
-            {safeItems.length > 0 && dangerItems.length > 0 && (
-              <div className="row-action-divider" role="separator" />
-            )}
-            {dangerItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                role="menuitem"
-                className="row-action-dropdown-item is-danger"
-                disabled={item.disabled}
-                title={item.title ?? item.label}
-                aria-label={item.label}
-                onClick={() => {
-                  setOpen(false);
-                  item.onClick();
-                }}
-              >
-                {item.label}
-              </button>
-            ))}
+            {activeTooltip.text}
           </div>,
           document.body,
         )
       : null;
 
   return (
-    <div ref={containerRef} className="row-actions">
-      {primary && (
-        <span
-          className={primary.disabled && primary.title ? 'disabled-btn-wrap' : undefined}
-          title={primary.title}
-        >
-          <button
-            type="button"
-            className={`btn btn-${primaryVariant} btn-sm row-action-primary`}
-            disabled={primary.disabled}
-            title={primary.title ?? primary.label}
-            aria-label={primary.ariaLabel ?? primary.label}
-            onClick={primary.onClick}
-          >
-            {primary.label}
-          </button>
-        </span>
+    <div className="row-actions" role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel}>
+      {normal.map(renderButton)}
+      {hasDangerGroupSeparator && (
+        <span className="row-actions-separator" aria-hidden="true" />
       )}
-
-      {items.length > 0 && (
-        <>
-          <button
-            ref={triggerRef}
-            type="button"
-            className="row-action-menu-btn"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-label={moreAriaLabel ?? t('common.moreActions')}
-            title={moreAriaLabel ?? t('common.moreActions')}
-            onClick={toggleMenu}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="19" cy="12" r="2" />
-            </svg>
-          </button>
-
-          {dropdownMenu}
-        </>
-      )}
+      {danger.map(renderButton)}
+      {tooltipPortal}
     </div>
   );
 }

@@ -18,7 +18,13 @@ import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { PaginationBar } from '../components/PaginationBar';
 import { ProfileAvatar } from '../components/ProfileAvatar';
-import { RowActions } from '../components/RowActions';
+import {
+  EyeIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  UserMinusIcon,
+} from '../components/ActionIcons';
+import { RowActions, type RowActionItem } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import {
   DEFAULT_PAGE_SIZE,
@@ -432,26 +438,37 @@ export function EmployeesPage({
                         ? 'badge-role-manager'
                         : 'badge-role-employee';
                   const isResigned = emp.status === 'RESIGNED';
-                  const menuItems = [];
+                  const rowActions: RowActionItem[] = [
+                    {
+                      key: 'view',
+                      label: `${t('common.view')}: ${emp.fullName}`,
+                      icon: <EyeIcon />,
+                      onClick: () => setDetailEmployee(emp),
+                    },
+                  ];
                   if (canEditEmployee(emp)) {
-                    menuItems.push({
+                    rowActions.push({
                       key: 'edit',
-                      label: t('common.edit'),
+                      label: `${t('common.edit')}: ${emp.fullName}`,
+                      icon: <PencilIcon />,
                       onClick: () => setFormEmployee(emp),
                     });
                   }
                   if (isAdmin && isResigned) {
-                    menuItems.push({
+                    rowActions.push({
                       key: 'restore',
-                      label: t('employees.restoreBtn'),
+                      label: `${t('employees.restoreBtn')}: ${emp.fullName}`,
+                      icon: <RotateCcwIcon />,
+                      variant: 'primary',
                       onClick: () => setStatusDialog({ employee: emp, action: 'RESTORE' }),
                     });
                   }
                   if (isAdmin && emp.status === 'ACTIVE' && emp.id !== user?.employeeId) {
-                    menuItems.push({
+                    rowActions.push({
                       key: 'resign',
-                      label: t('common.resigned'),
-                      danger: true,
+                      label: `${t('common.resigned')}: ${emp.fullName}`,
+                      icon: <UserMinusIcon />,
+                      variant: 'danger',
                       onClick: () => setStatusDialog({ employee: emp, action: 'RESIGN' }),
                     });
                   }
@@ -509,15 +526,7 @@ export function EmployeesPage({
                         </span>
                       </td>
                       <td>
-                        <RowActions
-                          primary={{
-                            label: t('common.view'),
-                            variant: 'secondary',
-                            onClick: () => setDetailEmployee(emp),
-                            title: `${t('common.view')}: ${emp.fullName}`,
-                          }}
-                          items={menuItems}
-                        />
+                        <RowActions actions={rowActions} ariaLabel={t('common.actions')} />
                       </td>
                     </tr>
                   );

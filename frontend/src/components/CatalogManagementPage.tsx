@@ -8,7 +8,8 @@ import { DataTableCard, ListPageLayout } from './DataTableCard';
 import { EmptyState } from './EmptyState';
 import { ExcelImportModal } from './ExcelImportModal';
 import { PaginationBar } from './PaginationBar';
-import { RowActions } from './RowActions';
+import { PencilIcon, TrashIcon, UsersIcon } from './ActionIcons';
+import { RowActions, type RowActionItem } from './RowActions';
 import { SortableHeader } from './SortableHeader';
 import {
   DEFAULT_PAGE_SIZE,
@@ -216,38 +217,30 @@ export function CatalogManagementPage({
                   const canView = Boolean(
                     onViewEmployees && (!canViewEmployees || canViewEmployees(item)),
                   );
-                  const menuItems = [];
-                  if (!readOnly && canView) {
-                    menuItems.push({
-                      key: 'edit',
-                      label: t('common.edit'),
-                      onClick: () => setFormItem(item),
+                  const rowActions: RowActionItem[] = [];
+                  if (canView) {
+                    rowActions.push({
+                      key: 'view-employees',
+                      label: t('catalog.viewEmployeesFiltered', { name: item.name }),
+                      icon: <UsersIcon />,
+                      onClick: () => onViewEmployees!(item),
                     });
                   }
                   if (!readOnly) {
-                    menuItems.push({
+                    rowActions.push({
+                      key: 'edit',
+                      label: `${t('common.edit')}: ${item.name}`,
+                      icon: <PencilIcon />,
+                      onClick: () => setFormItem(item),
+                    });
+                    rowActions.push({
                       key: 'delete',
-                      label: t('common.delete'),
-                      danger: true,
+                      label: `${t('common.delete')}: ${item.name}`,
+                      icon: <TrashIcon />,
+                      variant: 'danger',
                       onClick: () => setDeleteTarget(item),
                     });
                   }
-
-                  const primaryAction = canView
-                    ? {
-                        label: t('catalog.viewEmployees'),
-                        variant: 'secondary' as const,
-                        onClick: () => onViewEmployees!(item),
-                        title: t('catalog.viewEmployeesFiltered', { name: item.name }),
-                      }
-                    : !readOnly
-                      ? {
-                          label: t('common.edit'),
-                          variant: 'outlined' as const,
-                          onClick: () => setFormItem(item),
-                          title: `${t('common.edit')} ${item.name}`,
-                        }
-                      : undefined;
 
                   return (
                     <tr key={item.id}>
@@ -285,7 +278,7 @@ export function CatalogManagementPage({
                         )}
                       </td>
                       <td>
-                        <RowActions primary={primaryAction} items={menuItems} />
+                        <RowActions actions={rowActions} ariaLabel={t('common.actions')} />
                       </td>
                     </tr>
                   );

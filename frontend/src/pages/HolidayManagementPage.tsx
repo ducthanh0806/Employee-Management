@@ -8,6 +8,7 @@ import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { ExcelImportModal } from '../components/ExcelImportModal';
 import { PaginationBar } from '../components/PaginationBar';
+import { PencilIcon, TrashIcon } from '../components/ActionIcons';
 import { RowActions } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import { formatDate } from '../utils/dateFormat';
@@ -382,17 +383,19 @@ export function HolidayManagementPage() {
                     <td>{item.name}</td>
                     <td>
                       <RowActions
-                        primary={{
-                          label: t('common.edit'),
-                          variant: 'outlined',
-                          onClick: () => openEditModal(item),
-                          title: `${t('common.edit')}: ${item.name}`,
-                        }}
-                        items={[
+                        ariaLabel={t('common.actions')}
+                        actions={[
+                          {
+                            key: 'edit',
+                            label: `${t('common.edit')}: ${item.name}`,
+                            icon: <PencilIcon />,
+                            onClick: () => openEditModal(item),
+                          },
                           {
                             key: 'delete',
-                            label: t('common.delete'),
-                            danger: true,
+                            label: `${t('common.delete')}: ${item.name}`,
+                            icon: <TrashIcon />,
+                            variant: 'danger',
                             onClick: () => setDeleteTarget(item),
                           },
                         ]}

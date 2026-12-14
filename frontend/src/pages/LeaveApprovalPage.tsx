@@ -20,7 +20,8 @@ import { CustomSelect } from '../components/CustomSelect';
 import { DataTableCard, ListPageLayout } from '../components/DataTableCard';
 import { EmptyState } from '../components/EmptyState';
 import { PaginationBar } from '../components/PaginationBar';
-import { RowActions } from '../components/RowActions';
+import { CheckIcon, XIcon } from '../components/ActionIcons';
+import { RowActions, type RowActionItem } from '../components/RowActions';
 import { SortableHeader } from '../components/SortableHeader';
 import {
   DEFAULT_PAGE_SIZE,
@@ -483,21 +484,33 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
                 rows.map((item) => {
                   const reviewable = canReviewItem(item);
                   const revocable = canCancelApprovedItem(item);
-                  const menuItems = [];
+                  const rowActions: RowActionItem[] = [];
                   if (reviewable) {
-                    menuItems.push({
+                    rowActions.push({
+                      key: 'approve',
+                      label: `${t('leave.approveBtn')}: ${item.employeeName}`,
+                      icon: <CheckIcon size={17} />,
+                      variant: 'success',
+                      prominent: true,
+                      onClick: () => openReviewModal(item, 'APPROVE'),
+                    });
+                    rowActions.push({
                       key: 'reject',
-                      label: t('leave.rejectBtn'),
-                      danger: true,
+                      label: `${t('leave.rejectBtn')}: ${item.employeeName}`,
+                      icon: <XIcon size={17} />,
+                      variant: 'danger',
+                      prominent: true,
                       onClick: () => openReviewModal(item, 'REJECT'),
                     });
                   }
                   if (revocable) {
-                    menuItems.push({
+                    rowActions.push({
                       key: 'revoke',
-                      label: t('leave.cancelApprovedBtn'),
-                      danger: true,
+                      label: `${t('leave.cancelApprovedBtn')}: ${item.employeeName}`,
+                      icon: <XIcon />,
+                      variant: 'danger',
                       disabled: actionLoading,
+                      disabledReason: actionLoading ? t('leave.processing') : undefined,
                       onClick: () => setRevokeTarget(item),
                     });
                   }
@@ -547,19 +560,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
                         </div>
                       </td>
                       <td>
-                        <RowActions
-                          primary={
-                            reviewable
-                              ? {
-                                  label: t('leave.approveBtn'),
-                                  variant: 'primary',
-                                  onClick: () => openReviewModal(item, 'APPROVE'),
-                                  title: `${t('leave.approveBtn')}: ${item.employeeName}`,
-                                }
-                              : undefined
-                          }
-                          items={menuItems}
-                        />
+                        <RowActions actions={rowActions} ariaLabel={t('common.actions')} />
                       </td>
                     </tr>
                   );
