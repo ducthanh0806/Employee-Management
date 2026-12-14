@@ -309,23 +309,19 @@ export function PayrollManagementPage({ departments }: PayrollManagementPageProp
           <div className="summary-strip-card">
             <span className="summary-strip-label">{t('payroll.summary.netTotal')}</span>
             <strong className="summary-strip-value">{formatVnd(pageTotals.netTotal)}</strong>
-            <span className="summary-strip-sub">{t('payroll.summary.scopeNote')}</span>
           </div>
           <div className="summary-strip-card">
-            <span className="summary-strip-label">{t('payroll.summary.grossTotal')}</span>
+            <div className="summary-strip-header">
+              <span className="summary-strip-label">{t('payroll.summary.grossTotal')}</span>
+              <span className="summary-strip-meta">OT: {formatVnd(pageTotals.otTotal)}</span>
+            </div>
             <strong className="summary-strip-value">{formatVnd(pageTotals.grossTotal)}</strong>
-            <span className="summary-strip-sub">
-              OT: {formatVnd(pageTotals.otTotal)}
-            </span>
           </div>
           <div className="summary-strip-card">
             <span className="summary-strip-label">{t('payroll.summary.finalizedCount')}</span>
             <strong className="summary-strip-value">
               {pageTotals.finalizedCount} / {pageTotals.draftCount}
             </strong>
-            <span className="summary-strip-sub">
-              {formatMonthYear(year, month)}
-            </span>
           </div>
         </div>
       )}
