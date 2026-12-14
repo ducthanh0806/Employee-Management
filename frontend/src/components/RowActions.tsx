@@ -142,6 +142,9 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
     const variant = action.variant ?? 'default';
     const isDisabled = Boolean(action.disabled);
     const isTooltipOpen = activeTooltip?.key === action.key;
+    const hasDistinctDescription = Boolean(
+      isTooltipOpen && activeTooltip && activeTooltip.text !== action.label,
+    );
     const classNames = [
       'row-action-btn',
       `is-${variant}`,
@@ -158,7 +161,7 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
         className={classNames}
         aria-label={action.label}
         aria-disabled={isDisabled ? 'true' : undefined}
-        aria-describedby={isTooltipOpen ? tooltipId : undefined}
+        aria-describedby={hasDistinctDescription ? tooltipId : undefined}
         onClick={(event) => handleActionClick(event, action)}
         onMouseEnter={(event) => showTooltip(action, event.currentTarget, false)}
         onMouseLeave={() => {

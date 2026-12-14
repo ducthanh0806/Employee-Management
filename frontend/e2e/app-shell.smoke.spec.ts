@@ -201,6 +201,21 @@ test.describe('App Shell Smoke Tests', () => {
     await expect(sidebar).not.toHaveClass(/is-collapsed/);
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
+    // Tab onto toggle button -> tooltip visible without duplicate aria-describedby; Enter collapses & Space expands
+    await page.locator('.sidebar-logout-btn').focus();
+    await page.keyboard.press('Tab');
+    await expect(toggleBtn).toBeFocused();
+    await expect(toggleBtn).not.toHaveAttribute('aria-describedby');
+    await expect(headerTooltip).toBeVisible();
+
+    await page.keyboard.press('Enter');
+    await expect(sidebar).toHaveClass(/is-collapsed/);
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await page.keyboard.press('Space');
+    await expect(sidebar).not.toHaveClass(/is-collapsed/);
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
     const searchInput = page.locator('.toolbar input[type="text"], .filter-bar input[type="text"], input[type="search"]').first();
     if ((await searchInput.count()) > 0) {
       await searchInput.focus();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -87,7 +87,6 @@ export function App() {
   const contentRef = useRef<HTMLElement | null>(null);
   const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const toggleTooltipRef = useRef<HTMLDivElement | null>(null);
-  const toggleTooltipId = useId();
 
   const isAdmin = user?.role === 'ADMIN';
   const isManager = user?.role === 'MANAGER';
@@ -776,20 +775,17 @@ export function App() {
           <button
             ref={toggleBtnRef}
             type="button"
-            className={`topbar-sidebar-toggle${effectiveCollapsed ? ' is-collapsed' : ''}${
-              drawerOpen ? ' is-drawer-open' : ''
-            }`}
+            className="topbar-sidebar-toggle"
             onClick={toggleSidebarControl}
             aria-label={toggleLabel}
             aria-expanded={toggleState.expanded}
             aria-controls="main-sidebar-nav"
-            aria-describedby={toggleTooltipOpen ? toggleTooltipId : undefined}
             onMouseEnter={() => setToggleTooltipOpen(true)}
             onMouseLeave={() => setToggleTooltipOpen(false)}
             onFocus={() => setToggleTooltipOpen(true)}
             onBlur={() => setToggleTooltipOpen(false)}
           >
-            <PanelLeftIcon size={18} className="topbar-sidebar-toggle-icon" />
+            <PanelLeftIcon size={18} />
           </button>
 
           {toggleTooltipOpen &&
@@ -797,8 +793,8 @@ export function App() {
             createPortal(
               <div
                 ref={toggleTooltipRef}
-                id={toggleTooltipId}
                 role="tooltip"
+                aria-hidden="true"
                 className="row-action-tooltip topbar-sidebar-tooltip"
                 style={
                   toggleTooltipCoords

@@ -4345,20 +4345,8 @@ td {
 .topbar-sidebar-toggle:focus-visible {
   background: var(--color-surface-container);
   color: var(--color-on-surface);
-}
-
-.topbar-sidebar-toggle:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-}
-
-.topbar-sidebar-toggle-icon {
-  transition: transform 180ms ease;
-}
-
-.topbar-sidebar-toggle.is-collapsed .topbar-sidebar-toggle-icon,
-.topbar-sidebar-toggle.is-drawer-open .topbar-sidebar-toggle-icon {
-  transform: scaleX(-1);
 }
 
 @media (pointer: coarse) {
@@ -4507,7 +4495,6 @@ td {
   .app-sidebar,
   .sidebar-nav-item,
   .topbar-sidebar-toggle,
-  .topbar-sidebar-toggle-icon,
   .sidebar-profile-btn,
   .sidebar-profile-chevron {
     transition: none !important;
