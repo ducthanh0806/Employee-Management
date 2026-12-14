@@ -83,6 +83,9 @@ const vi: TranslationDict = {
   'nav.myLeave': 'Nghỉ phép',
   'nav.myPayroll': 'Phiếu lương',
   'nav.myProfile': 'Hồ sơ của tôi',
+  'nav.collapseSidebar': 'Thu gọn thanh điều hướng',
+  'nav.expandSidebar': 'Mở rộng thanh điều hướng',
+  'nav.pendingCount': '{count} chờ xử lý',
 
   'login.subtitle': 'Đăng nhập hệ thống bằng mã nhân viên của bạn',
   'login.username': 'Tên đăng nhập',
@@ -629,6 +632,9 @@ const en: TranslationDict = {
   'nav.myLeave': 'My Leave',
   'nav.myPayroll': 'My Payslip',
   'nav.myProfile': 'My Profile',
+  'nav.collapseSidebar': 'Collapse sidebar',
+  'nav.expandSidebar': 'Expand sidebar',
+  'nav.pendingCount': '{count} pending',
 
   'login.subtitle': 'Sign in with your employee code',
   'login.username': 'Username',
@@ -1126,6 +1132,9 @@ const fr: TranslationDict = {
   'nav.myLeave': 'Mes congés',
   'nav.myPayroll': 'Ma fiche de paie',
   'nav.myProfile': 'Mon profil',
+  'nav.collapseSidebar': 'Réduire le menu',
+  'nav.expandSidebar': 'Développer le menu',
+  'nav.pendingCount': '{count} en attente',
 
   'login.subtitle': 'Connectez-vous avec votre code employé',
   'login.username': "Nom d'utilisateur",
@@ -1622,6 +1631,9 @@ const zh: TranslationDict = {
   'nav.myLeave': '我的请假',
   'nav.myPayroll': '我的工资单',
   'nav.myProfile': '个人资料',
+  'nav.collapseSidebar': '收起侧边栏',
+  'nav.expandSidebar': '展开侧边栏',
+  'nav.pendingCount': '{count} 待处理',
 
   'login.subtitle': '请使用员工编号登录系统',
   'login.username': '用户名',
@@ -2118,6 +2130,9 @@ const ja: TranslationDict = {
   'nav.myLeave': '自分の休暇',
   'nav.myPayroll': '給与明細',
   'nav.myProfile': 'マイプロフィール',
+  'nav.collapseSidebar': 'サイドバーを折りたたむ',
+  'nav.expandSidebar': 'サイドバーを展開',
+  'nav.pendingCount': '{count} 件未処理',
 
   'login.subtitle': '社員コードでサインインしてください',
   'login.username': 'ユーザー名',

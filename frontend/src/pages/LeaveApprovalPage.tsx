@@ -213,6 +213,7 @@ export function LeaveApprovalPage({ departments }: LeaveApprovalPageProps) {
       await cancelLeaveRequest(revokeTarget.id);
       setSuccessMsg(`Đã hủy đơn nghỉ phép của ${revokeTarget.employeeName}.`);
       setRevokeTarget(null);
+      emitNotificationsRefresh();
       await loadLeaves();
     } catch (err) {
       setError(err instanceof ApiException ? err.message : 'Không thể hủy đơn nghỉ phép.');

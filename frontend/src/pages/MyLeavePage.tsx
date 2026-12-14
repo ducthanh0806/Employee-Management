@@ -295,6 +295,7 @@ export function MyLeavePage() {
       await cancelLeaveRequest(cancelTarget.id);
       setSuccessMsg('Đã hủy đơn nghỉ phép.');
       setCancelTarget(null);
+      emitNotificationsRefresh();
       await loadMyLeaves();
     } catch (err) {
       setError(err instanceof ApiException ? err.message : 'Không thể hủy đơn nghỉ phép.');

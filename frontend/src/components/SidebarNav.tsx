@@ -5,6 +5,8 @@ import type { Role } from '../types/auth';
 
 interface SidebarNavProps {
   role: Role;
+  collapsed?: boolean;
+  badges?: Partial<Record<string, number>>;
   onNavigate?: () => void;
 }
 
@@ -125,7 +127,7 @@ function renderNavIcon(to: string): ReactNode {
   }
 }
 
-export function SidebarNav({ role, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ role, collapsed = false, badges, onNavigate }: SidebarNavProps) {
   const { t } = useLanguage();
 
   const groups = useMemo<NavGroup[]>(() => {
@@ -188,19 +190,42 @@ export function SidebarNav({ role, onNavigate }: SidebarNavProps) {
         <div key={group.label} className="sidebar-nav-group">
           <div className="sidebar-nav-group-label">{group.label}</div>
           <div className="sidebar-nav-items">
-            {group.items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  `sidebar-nav-item${isActive ? ' active' : ''}`
-                }
-              >
-                <span className="sidebar-nav-icon">{renderNavIcon(item.to)}</span>
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
+            {group.items.map((item) => {
+              const badgeCount = badges?.[item.to] ?? 0;
+              const badgeLabel = badgeCount > 99 ? '99+' : String(badgeCount);
+              const accessibleTitle =
+                badgeCount > 0
+                  ? `${item.label} (${t('nav.pendingCount', { count: badgeCount })})`
+                  : item.label;
+
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onNavigate}
+                  title={collapsed ? accessibleTitle : undefined}
+                  aria-label={collapsed || badgeCount > 0 ? accessibleTitle : undefined}
+                  className={({ isActive }) =>
+                    `sidebar-nav-item${isActive ? ' active' : ''}`
+                  }
+                >
+                  <span className="sidebar-nav-icon">
+                    {renderNavIcon(item.to)}
+                    {collapsed && badgeCount > 0 && (
+                      <span className="sidebar-nav-badge-dot" aria-hidden="true">
+                        {badgeLabel}
+                      </span>
+                    )}
+                  </span>
+                  <span className="sidebar-nav-label">{item.label}</span>
+                  {!collapsed && badgeCount > 0 && (
+                    <span className="sidebar-nav-badge" aria-hidden="true">
+                      {badgeLabel}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         </div>
       ))}

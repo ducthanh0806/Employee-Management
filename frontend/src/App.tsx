@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   createDepartment,
@@ -10,6 +10,9 @@ import {
   updateDepartment,
   updatePosition,
 } from './api/employeeApi';
+import { fetchLeavesForApproval } from './api/leaveApi';
+import { NOTIFICATIONS_REFRESH_EVENT } from './api/notificationApi';
+import { fetchPasswordResetRequests } from './api/passwordApi';
 import { AppPreferencesControls } from './components/AppPreferencesControls';
 import { CatalogManagementPage } from './components/CatalogManagementPage';
 import { NotificationBell } from './components/NotificationBell';
@@ -17,6 +20,7 @@ import { ProfileAvatar } from './components/ProfileAvatar';
 import { SidebarNav } from './components/SidebarNav';
 import { useAuth } from './context/AuthContext';
 import { useLanguage } from './context/LanguageContext';
+import { readSidebarCollapsed, writeSidebarCollapsed } from './utils/sidebarState';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { getDefaultRouteForRole, LoginPage } from './pages/LoginPage';
@@ -44,6 +48,8 @@ const ROLE_LABEL: Record<Role, string> = {
   EMPLOYEE: 'Nhân viên',
 };
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
 export function App() {
   const { user, loading: authLoading, logout } = useAuth();
   const { t } = useLanguage();
@@ -55,11 +61,22 @@ export function App() {
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [metadataError, setMetadataError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+      : true,
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
+  const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
+  const [pendingPasswordCount, setPendingPasswordCount] = useState(0);
+  const contentRef = useRef<HTMLElement | null>(null);
 
   const isAdmin = user?.role === 'ADMIN';
   const isManager = user?.role === 'MANAGER';
   const canManageEmployees = isAdmin || isManager;
   const mustChangePassword = Boolean(user?.mustChangePassword);
+  const effectiveCollapsed = isDesktop && sidebarCollapsed;
+  const drawerOpen = !isDesktop && navOpen;
   const defaultRoute = user
     ? mustChangePassword
       ? '/change-password'
@@ -101,10 +118,38 @@ export function App() {
 
   useEffect(() => {
     setNavOpen(false);
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!navOpen) return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const syncBreakpoint = (matches: boolean) => {
+      setIsDesktop(matches);
+      if (matches) {
+        setNavOpen(false);
+      }
+    };
+    syncBreakpoint(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      syncBreakpoint(event.matches);
+    };
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleChange);
+      return () => mediaQuery.removeEventListener('change', handleChange);
+    }
+    mediaQuery.addListener(handleChange);
+    return () => mediaQuery.removeListener(handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setNavOpen(false);
@@ -112,7 +157,80 @@ export function App() {
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [navOpen]);
+  }, [drawerOpen]);
+
+  const loadSidebarBadges = useCallback(async () => {
+    if (!user || mustChangePassword || (!isAdmin && !isManager)) {
+      setPendingLeaveCount(0);
+      setPendingPasswordCount(0);
+      return;
+    }
+
+    try {
+      const leaveRes = await fetchLeavesForApproval({
+        status: 'PENDING',
+        departmentId: isManager && user.departmentId != null ? user.departmentId : undefined,
+        page: 0,
+        size: 1,
+      });
+      setPendingLeaveCount(leaveRes.totalElements);
+    } catch {
+      // Silent fallback if badge count cannot be loaded
+    }
+
+    if (isAdmin) {
+      try {
+        const pwdRes = await fetchPasswordResetRequests({
+          status: 'PENDING',
+          page: 0,
+          size: 1,
+        });
+        setPendingPasswordCount(pwdRes.totalElements);
+      } catch {
+        // Silent fallback if badge count cannot be loaded
+      }
+    } else {
+      setPendingPasswordCount(0);
+    }
+  }, [user, mustChangePassword, isAdmin, isManager]);
+
+  useEffect(() => {
+    void loadSidebarBadges();
+    if (!user || mustChangePassword || (!isAdmin && !isManager)) {
+      return;
+    }
+
+    const handleRefresh = () => {
+      void loadSidebarBadges();
+    };
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        void loadSidebarBadges();
+      }
+    };
+
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        void loadSidebarBadges();
+      }
+    }, 60000);
+
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.clearInterval(timer);
+    };
+  }, [loadSidebarBadges, user, mustChangePassword, isAdmin, isManager]);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      writeSidebarCollapsed(next);
+      return next;
+    });
+  };
 
   const handleCreateDepartment = async (payload: DepartmentRequest) => {
     await createDepartment(payload);
@@ -146,8 +264,10 @@ export function App() {
 
   if (authLoading) {
     return (
-      <div className="container">
-        <div className="card">{t('app.checkingAuth')}</div>
+      <div className="auth-shell">
+        <div className="container">
+          <div className="card">{t('app.checkingAuth')}</div>
+        </div>
       </div>
     );
   }
@@ -354,49 +474,57 @@ export function App() {
   );
 
   if (!user) {
-    return <div className="container">{routesContent}</div>;
+    return (
+      <div className="auth-shell">
+        <div className="container">{routesContent}</div>
+      </div>
+    );
   }
 
   if (mustChangePassword) {
     return (
-      <div className="app-main">
-        <header className="app-topbar no-print">
-          <div className="sidebar-brand">
-            <span className="navbar-brand-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 21h18" />
-                <path d="M5 21V7l8-4v18" />
-                <path d="M19 21V11l-6-4" />
-                <path d="M9 9v.01M9 13v.01M9 17v.01" />
-              </svg>
-            </span>
-            <span className="navbar-brand">{t('app.brand')}</span>
-          </div>
-          <div className="topbar-right">
-            <AppPreferencesControls />
-            <button
-              type="button"
-              className="btn btn-outlined btn-sm btn-with-icon"
-              onClick={handleLogout}
-            >
-              <span>{t('common.logout')}</span>
-            </button>
-          </div>
-        </header>
+      <div className="app-shell app-shell-single">
+        <div className="app-main">
+          <header className="app-topbar no-print">
+            <div className="sidebar-brand" aria-label={t('app.brand')}>
+              <span className="navbar-brand-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l8-4v18" />
+                  <path d="M19 21V11l-6-4" />
+                  <path d="M9 9v.01M9 13v.01M9 17v.01" />
+                </svg>
+              </span>
+              <span className="navbar-brand sidebar-brand-text">{t('app.brand')}</span>
+            </div>
+            <div className="topbar-right">
+              <AppPreferencesControls />
+              <button
+                type="button"
+                className="btn btn-outlined btn-sm btn-with-icon"
+                onClick={handleLogout}
+              >
+                <span>{t('common.logout')}</span>
+              </button>
+            </div>
+          </header>
 
-        <main className="container app-content">
-          <Routes>
-            <Route path="/change-password" element={<ChangePasswordPage />} />
-            <Route path="*" element={<Navigate to="/change-password" replace />} />
-          </Routes>
-        </main>
+          <main ref={contentRef} className="app-content">
+            <div className="page-scroll-content">
+              <Routes>
+                <Route path="/change-password" element={<ChangePasswordPage />} />
+                <Route path="*" element={<Navigate to="/change-password" replace />} />
+              </Routes>
+            </div>
+          </main>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="app-shell">
-      {navOpen && (
+    <div className={`app-shell${drawerOpen ? ' drawer-open' : ''}`}>
+      {drawerOpen && (
         <div
           className="sidebar-backdrop no-print"
           onClick={() => setNavOpen(false)}
@@ -406,10 +534,17 @@ export function App() {
 
       <aside
         id="main-sidebar-nav"
-        className={`app-sidebar no-print${navOpen ? ' open' : ''}`}
+        className={`app-sidebar no-print${drawerOpen ? ' open' : ''}${
+          effectiveCollapsed ? ' is-collapsed' : ''
+        }`}
       >
         <div className="sidebar-header">
-          <div className="sidebar-brand">
+          <div
+            className="sidebar-brand"
+            title={effectiveCollapsed ? t('app.brand') : undefined}
+            aria-label={effectiveCollapsed ? t('app.brand') : undefined}
+            role={effectiveCollapsed ? 'img' : undefined}
+          >
             <span className="navbar-brand-icon" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M3 21h18" />
@@ -418,20 +553,61 @@ export function App() {
                 <path d="M9 9v.01M9 13v.01M9 17v.01" />
               </svg>
             </span>
-            <span className="navbar-brand">{t('app.brand')}</span>
+            <span className="navbar-brand sidebar-brand-text">{t('app.brand')}</span>
           </div>
+
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={toggleSidebarCollapsed}
+            aria-label={
+              effectiveCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')
+            }
+            title={
+              effectiveCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')
+            }
+            aria-expanded={!effectiveCollapsed}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {effectiveCollapsed ? (
+                <polyline points="9 18 15 12 9 6" />
+              ) : (
+                <polyline points="15 18 9 12 15 6" />
+              )}
+            </svg>
+          </button>
+
           <button
             type="button"
             className="btn btn-outlined btn-sm sidebar-close-btn"
             onClick={() => setNavOpen(false)}
             aria-label={t('common.close')}
+            title={t('common.close')}
           >
             ×
           </button>
         </div>
 
         <div className="sidebar-body">
-          <SidebarNav role={user.role} onNavigate={() => setNavOpen(false)} />
+          <SidebarNav
+            role={user.role}
+            collapsed={effectiveCollapsed}
+            badges={{
+              '/leave-management': pendingLeaveCount,
+              '/password-requests': pendingPasswordCount,
+            }}
+            onNavigate={() => setNavOpen(false)}
+          />
         </div>
 
         <div className="sidebar-footer">
@@ -442,7 +618,16 @@ export function App() {
               className={({ isActive }) =>
                 `navbar-profile-link sidebar-profile-btn${isActive ? ' active' : ''}`
               }
-              title={t('nav.myProfile')}
+              title={
+                effectiveCollapsed
+                  ? `${user.fullName} (${user.username}) — ${t('nav.myProfile')}`
+                  : t('nav.myProfile')
+              }
+              aria-label={
+                effectiveCollapsed
+                  ? `${t('nav.myProfile')}: ${user.fullName}`
+                  : undefined
+              }
             >
               <ProfileAvatar name={user.fullName} avatar={user.avatar} size="sm" />
               <span className="navbar-user-identity sidebar-user-identity">
@@ -470,7 +655,12 @@ export function App() {
               </svg>
             </NavLink>
           ) : (
-            <div className="navbar-profile-static sidebar-profile-btn">
+            <div
+              className="navbar-profile-static sidebar-profile-btn"
+              title={
+                effectiveCollapsed ? `${user.fullName} (${user.username})` : undefined
+              }
+            >
               <ProfileAvatar name={user.fullName} avatar={user.avatar} size="sm" />
               <span className="navbar-user-identity sidebar-user-identity">
                 <span className="navbar-user-name" title={user.fullName}>
@@ -490,25 +680,29 @@ export function App() {
             className={({ isActive }) =>
               `btn btn-outlined btn-sm btn-with-icon sidebar-action-btn${isActive ? ' active' : ''}`
             }
+            title={effectiveCollapsed ? t('nav.changePassword') : undefined}
+            aria-label={effectiveCollapsed ? t('nav.changePassword') : undefined}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <span>{t('nav.changePassword')}</span>
+            <span className="sidebar-btn-label">{t('nav.changePassword')}</span>
           </NavLink>
 
           <button
             type="button"
             className="btn btn-outlined btn-sm btn-with-icon sidebar-logout-btn"
             onClick={handleLogout}
+            title={effectiveCollapsed ? t('common.logout') : undefined}
+            aria-label={effectiveCollapsed ? t('common.logout') : undefined}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
-            <span>{t('common.logout')}</span>
+            <span className="sidebar-btn-label">{t('common.logout')}</span>
           </button>
         </div>
       </aside>
@@ -517,25 +711,16 @@ export function App() {
         <header className="app-topbar no-print">
           <button
             type="button"
-            className={`topbar-brand-btn${navOpen ? ' open' : ''}`}
+            className={`btn btn-outlined btn-sm topbar-menu-btn${drawerOpen ? ' open' : ''}`}
             onClick={() => setNavOpen((prev) => !prev)}
             aria-label={t('nav.menuLabel')}
-            aria-expanded={navOpen}
+            aria-expanded={drawerOpen}
             aria-controls="main-sidebar-nav"
+            title={t('nav.menuLabel')}
           >
-            <span className="navbar-brand-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 21h18" />
-                <path d="M5 21V7l8-4v18" />
-                <path d="M19 21V11l-6-4" />
-                <path d="M9 9v.01M9 13v.01M9 17v.01" />
-              </svg>
-            </span>
-            <span className="navbar-brand">{t('app.brand')}</span>
             <svg
-              className="topbar-brand-menu-icon"
-              width="16"
-              height="16"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -554,7 +739,9 @@ export function App() {
           </div>
         </header>
 
-        <main className="container app-content">{routesContent}</main>
+        <main ref={contentRef} className="app-content">
+          {routesContent}
+        </main>
       </div>
     </div>
   );
