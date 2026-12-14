@@ -14,6 +14,7 @@ import {
   computeFloatingPosition,
   shouldDismissOnScroll,
 } from '../floatingPosition.ts';
+import { computeHorizontalScrollState } from '../scrollShadow.ts';
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -142,5 +143,29 @@ describe('floatingPosition utilities', () => {
 
   it('dismisses on external scroll and null target', () => {
     assert.equal(shouldDismissOnScroll(null, null, null), true);
+  });
+});
+
+describe('scrollShadow utilities', () => {
+  it('returns false for both shadows when content fits container', () => {
+    assert.deepEqual(computeHorizontalScrollState(0, 800, 800), {
+      isScrolledLeft: false,
+      canScrollRight: false,
+    });
+  });
+
+  it('detects right shadow initially, both in middle, and left shadow at end', () => {
+    assert.deepEqual(computeHorizontalScrollState(0, 390, 920), {
+      isScrolledLeft: false,
+      canScrollRight: true,
+    });
+    assert.deepEqual(computeHorizontalScrollState(200, 390, 920), {
+      isScrolledLeft: true,
+      canScrollRight: true,
+    });
+    assert.deepEqual(computeHorizontalScrollState(530, 390, 920), {
+      isScrolledLeft: true,
+      canScrollRight: false,
+    });
   });
 });

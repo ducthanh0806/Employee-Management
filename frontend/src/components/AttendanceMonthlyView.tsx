@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { formatDate } from '../utils/dateFormat';
+import {
+  computeHorizontalScrollState,
+  type HorizontalScrollState,
+} from '../utils/scrollShadow';
 import type {
   AttendanceDayDetail,
   AttendanceDayState,
@@ -225,6 +229,26 @@ export function AttendanceDaysTable({
   const [personalNoteError, setPersonalNoteError] = useState<string | null>(null);
   const [personalNoteFeedback, setPersonalNoteFeedback] = useState<string | null>(null);
   const listScrollRef = useRef<HTMLDivElement | null>(null);
+  const [listScrollState, setListScrollState] = useState<HorizontalScrollState>({
+    isScrolledLeft: false,
+    canScrollRight: false,
+  });
+
+  const updateListScrollState = useCallback(() => {
+    const el = listScrollRef.current;
+    if (!el) return;
+    const next = computeHorizontalScrollState(
+      el.scrollLeft,
+      el.clientWidth,
+      el.scrollWidth,
+    );
+    setListScrollState((prev) =>
+      prev.isScrolledLeft === next.isScrolledLeft &&
+      prev.canScrollRight === next.canScrollRight
+        ? prev
+        : next,
+    );
+  }, []);
 
   useEffect(() => {
     if (initialSelectedDate && days.some((d) => d.date === initialSelectedDate)) {
@@ -355,7 +379,31 @@ export function AttendanceDaysTable({
     if (viewMode === 'list' && listScrollRef.current) {
       listScrollRef.current.scrollTop = 0;
     }
-  }, [viewMode, safePage, pageSize, sort]);
+    updateListScrollState();
+  }, [viewMode, safePage, pageSize, sort, updateListScrollState]);
+
+  useEffect(() => {
+    if (viewMode !== 'list') return;
+    const el = listScrollRef.current;
+    if (!el) return;
+    updateListScrollState();
+    const handleScroll = () => updateListScrollState();
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(handleScroll);
+      observer.observe(el);
+      const tableEl = el.querySelector('table');
+      if (tableEl) observer.observe(tableEl);
+    }
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      observer?.disconnect();
+    };
+  }, [viewMode, updateListScrollState]);
 
   const selectedRec = effectiveSelectedDay?.record ?? null;
   const selectedAdjustable =
@@ -691,7 +739,13 @@ export function AttendanceDaysTable({
         <>
           <div
             ref={listScrollRef}
-            className={`${canAdjust ? 'table-wrapper table-wrapper-sticky' : 'table-wrapper table-wrapper-sticky table-no-sticky-last-col'} data-table-scroll attendance-days-scroll`}
+            className={`${
+              canAdjust
+                ? 'table-wrapper table-wrapper-sticky'
+                : 'table-wrapper table-wrapper-sticky table-no-sticky-last-col'
+            } data-table-scroll attendance-days-scroll${
+              listScrollState.isScrolledLeft ? ' is-scrolled-left' : ''
+            }${listScrollState.canScrollRight ? ' can-scroll-right' : ''}`}
             tabIndex={0}
             role="region"
             aria-label={t('attendance.viewList')}
