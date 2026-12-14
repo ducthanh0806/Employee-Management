@@ -1,6 +1,8 @@
 package com.company.employeemanagement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -223,6 +225,7 @@ class LeaveBulkApproveIntegrationTest {
     @Test
     void managerCannotBulkApproveAnotherManagerInSameDepartment() throws Exception {
         Employee mgr1 = employeeRepository.findByEmployeeCodeIgnoreCase("MGR001").orElseThrow();
+        Employee sameDeptEmp = employeeRepository.findByEmployeeCodeIgnoreCase("EMP001").orElseThrow();
         Position pos = positionRepository.findAll().stream().findFirst().orElseThrow();
         Employee peerManager = ensureEmployee(
                 "BLKMGR2", "Quản lý Đồng cấp", "blkmgr2@company.vn", mgr1.getDepartment(), pos);
@@ -238,34 +241,80 @@ class LeaveBulkApproveIntegrationTest {
         });
 
         LeaveRequest peerManagerRequest = createLeave(peerManager, LocalDate.of(2026, 12, 11), LeaveStatus.PENDING);
+        LeaveRequest sameDeptEmpRequest = createLeave(sameDeptEmp, LocalDate.of(2026, 12, 14), LeaveStatus.PENDING);
         String mgrToken = login("MGR001", "MGR001");
 
         mockMvc.perform(put("/api/leave/bulk-approve")
                         .header("Authorization", "Bearer " + mgrToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of(peerManagerRequest.getId())))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "ids", List.of(peerManagerRequest.getId(), sameDeptEmpRequest.getId())))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.succeeded").value(0))
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.succeeded").value(1))
                 .andExpect(jsonPath("$.failed").value(1))
-                .andExpect(jsonPath("$.results[0].success").value(false));
+                .andExpect(jsonPath("$.results[0].id").value(peerManagerRequest.getId()))
+                .andExpect(jsonPath("$.results[0].success").value(false))
+                .andExpect(jsonPath("$.results[0].message",
+                        containsString("Chỉ Admin mới có quyền duyệt đơn nghỉ phép của Quản lý")))
+                .andExpect(jsonPath("$.results[1].id").value(sameDeptEmpRequest.getId()))
+                .andExpect(jsonPath("$.results[1].success").value(true));
 
         assertThat(leaveRequestRepository.findById(peerManagerRequest.getId()).orElseThrow().getStatus())
                 .isEqualTo(LeaveStatus.PENDING);
+        assertThat(leaveRequestRepository.findById(sameDeptEmpRequest.getId()).orElseThrow().getStatus())
+                .isEqualTo(LeaveStatus.APPROVED);
     }
 
     @Test
-    void bulkApproveRejectsEmptyIdsAndUnauthenticatedRequests() throws Exception {
-        mockMvc.perform(put("/api/leave/bulk-approve")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of(1L)))))
-                .andExpect(status().isUnauthorized());
-
+    void bulkApproveRejectsEmptyIdsWithBadRequest() throws Exception {
         String adminToken = login("ADMIN001", "ADMIN001");
         mockMvc.perform(put("/api/leave/bulk-approve")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("ids", List.of()))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bulkApproveRejectsUnauthenticatedRequestWithUnauthorized() throws Exception {
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of(1L)))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void bulkApproveDeduplicatesIdsAndProcessesEachOnce() throws Exception {
+        Employee emp1 = employeeRepository.findByEmployeeCodeIgnoreCase("EMP001").orElseThrow();
+        Employee mgr1 = employeeRepository.findByEmployeeCodeIgnoreCase("MGR001").orElseThrow();
+        LeaveRequest pending1 = createLeave(emp1, LocalDate.of(2026, 12, 15), LeaveStatus.PENDING);
+        LeaveRequest pending2 = createLeave(mgr1, LocalDate.of(2026, 12, 16), LeaveStatus.PENDING);
+
+        String adminToken = login("ADMIN001", "ADMIN001");
+
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "ids", List.of(
+                                        pending1.getId(),
+                                        pending1.getId(),
+                                        pending2.getId(),
+                                        pending1.getId())))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.succeeded").value(2))
+                .andExpect(jsonPath("$.failed").value(0))
+                .andExpect(jsonPath("$.results", hasSize(2)))
+                .andExpect(jsonPath("$.results[0].id").value(pending1.getId()))
+                .andExpect(jsonPath("$.results[0].success").value(true))
+                .andExpect(jsonPath("$.results[1].id").value(pending2.getId()))
+                .andExpect(jsonPath("$.results[1].success").value(true));
+
+        assertThat(leaveRequestRepository.findById(pending1.getId()).orElseThrow().getStatus())
+                .isEqualTo(LeaveStatus.APPROVED);
+        assertThat(leaveRequestRepository.findById(pending2.getId()).orElseThrow().getStatus())
+                .isEqualTo(LeaveStatus.APPROVED);
     }
 }
