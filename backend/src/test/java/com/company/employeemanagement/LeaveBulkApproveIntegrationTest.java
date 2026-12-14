@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,6 +32,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -316,5 +318,18 @@ class LeaveBulkApproveIntegrationTest {
                 .isEqualTo(LeaveStatus.APPROVED);
         assertThat(leaveRequestRepository.findById(pending2.getId()).orElseThrow().getStatus())
                 .isEqualTo(LeaveStatus.APPROVED);
+    }
+
+    @Test
+    void bulkApproveRejectsWhenIdsExceedMaxLimit() throws Exception {
+        String adminToken = login("ADMIN001", "ADMIN001");
+        List<Long> oversizedIds = LongStream.rangeClosed(1, 101).boxed().toList();
+
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("ids", oversizedIds))))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("100")));
     }
 }

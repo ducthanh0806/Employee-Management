@@ -103,6 +103,9 @@ public class LeaveService {
         if (request == null || request.ids() == null || request.ids().isEmpty()) {
             throw new BadRequestException("Danh sách đơn nghỉ phép không được để trống");
         }
+        if (request.ids().size() > LeaveBulkApproveRequest.MAX_IDS) {
+            throw new BadRequestException("Chỉ được duyệt tối đa 100 đơn nghỉ phép mỗi lần");
+        }
         Set<Long> uniqueIds = new LinkedHashSet<>();
         for (Long id : request.ids()) {
             if (id != null) {
