@@ -131,7 +131,7 @@ SELECT
     d.id,
     p.id,
     g.hire_date,
-    LEAST(g.resigned_date, DATE '2026-11-28'),
+    CASE WHEN g.resigned_date IS NOT NULL THEN LEAST(g.resigned_date, DATE '2026-11-28') END,
     g.emp_status,
     g.base_salary,
     g.avatar

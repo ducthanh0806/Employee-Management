@@ -748,17 +748,17 @@ public class AttendanceService {
             Holiday holiday = holidaysByDate.get(date);
             boolean isHoliday = holiday != null;
             AttendanceRecord rec = byDate.get(date);
-            boolean isEligibleStandardDay = eligibleEnd != null
-                    && !weekend
+            boolean isWithinEmploymentRange = eligibleEnd != null
                     && !date.isBefore(employee.getHireDate())
                     && !date.isAfter(eligibleEnd);
+            boolean isEligibleStandardDay = isWithinEmploymentRange && !weekend;
 
             if (isEligibleStandardDay) {
                 standardWorkingDays++;
             }
 
             String dayState;
-            if (rec != null) {
+            if (rec != null && isWithinEmploymentRange) {
                 AttendanceStatus st = rec.getStatus();
                 dayState = st.name();
                 if (st == AttendanceStatus.ON_LEAVE) {
