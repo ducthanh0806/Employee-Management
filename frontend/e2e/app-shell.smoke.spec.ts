@@ -144,7 +144,7 @@ async function setupMockApi(page: Page) {
 }
 
 test.describe('App Shell Smoke Tests', () => {
-  test('1280px desktop: no body scroll, pagination visible, last-row menu not clipped and closes on scroll', async ({
+  test('1280px desktop: no body scroll, inline RowActions icons, last-row tooltip not clipped, keyboard & dark mode work', async ({
     page,
   }) => {
     await setupMockApi(page);
@@ -153,6 +153,7 @@ test.describe('App Shell Smoke Tests', () => {
 
     await expect(page.locator('h1')).toContainText('Nhân viên');
     await expect(page.locator('tbody tr')).toHaveCount(10);
+    await expect(page.locator('.row-action-menu-btn')).toHaveCount(0);
 
     // Body does not scroll
     const bodyScrollCheck = await page.evaluate(() => ({
@@ -174,30 +175,59 @@ test.describe('App Shell Smoke Tests', () => {
     expect(paginationBox).not.toBeNull();
     expect(paginationBox!.y + paginationBox!.height).toBeLessThanOrEqual(800 + 1);
 
-    // Scroll table to bottom and open last row "..." menu
+    // Scroll table to bottom and inspect last row inline icon actions
     const scrollRegion = page.locator('.data-table-scroll');
     await scrollRegion.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
 
-    const lastRowMenuBtn = page.locator('tbody tr').last().locator('.row-action-menu-btn');
-    await lastRowMenuBtn.click();
+    const lastRow = page.locator('tbody tr').last();
+    const lastRowButtons = lastRow.locator('.row-action-btn');
+    await expect(lastRowButtons).toHaveCount(3);
+    await expect(lastRow.locator('.row-actions-separator')).toBeVisible();
+    await expect(lastRowButtons.last()).toHaveClass(/is-danger/);
 
-    const dropdown = page.locator('.row-action-dropdown');
-    await expect(dropdown).toBeVisible();
+    // Hover last row's last icon button -> portal tooltip visible and not clipped
+    await lastRowButtons.last().hover();
+    const tooltip = page.locator('.row-action-tooltip');
+    await expect(tooltip).toBeVisible();
 
-    const dropdownBox = await dropdown.boundingBox();
-    expect(dropdownBox).not.toBeNull();
-    expect(dropdownBox!.y).toBeGreaterThanOrEqual(0);
-    expect(dropdownBox!.x).toBeGreaterThanOrEqual(0);
-    expect(dropdownBox!.y + dropdownBox!.height).toBeLessThanOrEqual(800);
-    expect(dropdownBox!.x + dropdownBox!.width).toBeLessThanOrEqual(1280);
+    const tooltipBox = await tooltip.boundingBox();
+    expect(tooltipBox).not.toBeNull();
+    expect(tooltipBox!.y).toBeGreaterThanOrEqual(0);
+    expect(tooltipBox!.x).toBeGreaterThanOrEqual(0);
+    expect(tooltipBox!.y + tooltipBox!.height).toBeLessThanOrEqual(800);
+    expect(tooltipBox!.x + tooltipBox!.width).toBeLessThanOrEqual(1280);
 
-    // Scrolling the table container closes the portal menu instead of letting it drift
+    // Scrolling the table container dismisses the portal tooltip instead of letting it drift
     await scrollRegion.evaluate((el) => {
       el.scrollTop = Math.max(0, el.scrollTop - 120);
     });
-    await expect(dropdown).toHaveCount(0);
+    await expect(tooltip).toHaveCount(0);
+
+    // Keyboard focus shows tooltip and Enter activates View modal
+    const firstRowViewBtn = page.locator('tbody tr').first().locator('.row-action-btn').first();
+    await firstRowViewBtn.focus();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.modal')).toBeVisible();
+    await page.locator('.modal-close-btn').click();
+    await expect(page.locator('.modal')).toHaveCount(0);
+
+    // Space key also activates action button
+    await firstRowViewBtn.focus();
+    await page.keyboard.press('Space');
+    await expect(page.locator('.modal')).toBeVisible();
+    await page.locator('.modal-close-btn').click();
+    await expect(page.locator('.modal')).toHaveCount(0);
+
+    // Dark mode renders action buttons and tooltip visibly
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    await firstRowViewBtn.hover();
+    await expect(firstRowViewBtn).toBeVisible();
+    await expect(tooltip).toBeVisible();
   });
 
   test('390px mobile: drawer opens/closes with Esc, resize past 1024px clears overlay, pagination & scroll hint visible', async ({
@@ -236,6 +266,26 @@ test.describe('App Shell Smoke Tests', () => {
     await expect(page.locator('.sidebar-backdrop')).toHaveCount(0);
     await expect(page.locator('.data-table-scroll-wrap.can-scroll-right')).toBeVisible();
     await expect(page.locator('.data-table-footer .pagination')).toBeVisible();
+
+    // Scroll horizontally to Actions column: buttons >= 32px and non-overlapping
+    const scrollRegion = page.locator('.data-table-scroll');
+    await scrollRegion.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    const firstRowButtons = page.locator('tbody tr').first().locator('.row-action-btn');
+    const btnCount = await firstRowButtons.count();
+    expect(btnCount).toBeGreaterThanOrEqual(2);
+    const boxes = [];
+    for (let i = 0; i < btnCount; i++) {
+      const box = await firstRowButtons.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(32);
+      expect(box!.height).toBeGreaterThanOrEqual(32);
+      boxes.push(box!);
+    }
+    for (let i = 0; i < boxes.length - 1; i++) {
+      expect(boxes[i].x + boxes[i].width).toBeLessThanOrEqual(boxes[i + 1].x + 1);
+    }
 
     const bodyScrollCheck = await page.evaluate(() => ({
       docScrollHeight: document.documentElement.scrollHeight,

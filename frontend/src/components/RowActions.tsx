@@ -49,6 +49,7 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
     null,
   );
   const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const focusOpenedAtRef = useRef<number>(0);
 
   const { normal, danger, hasDangerGroupSeparator } = useMemo(
     () => partitionRowActions(actions),
@@ -61,7 +62,12 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
   }, []);
 
   const showTooltip = useCallback(
-    (action: RowActionItem, triggerEl: HTMLButtonElement) => {
+    (action: RowActionItem, triggerEl: HTMLButtonElement, fromFocus = false) => {
+      if (fromFocus) {
+        focusOpenedAtRef.current = performance.now();
+      } else {
+        focusOpenedAtRef.current = 0;
+      }
       setActiveTooltip({
         key: action.key,
         text: resolveRowActionTooltip(action),
@@ -92,21 +98,29 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
 
   useEffect(() => {
     if (!activeTooltip) return;
-    const handleDismiss = () => hideTooltip();
+    const handleScroll = () => {
+      // Ignore browser auto-scroll triggered while focusing an off-screen button.
+      if (focusOpenedAtRef.current > 0 && performance.now() - focusOpenedAtRef.current < 100) {
+        updateTooltipPosition();
+        return;
+      }
+      hideTooltip();
+    };
+    const handleResize = () => hideTooltip();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         hideTooltip();
       }
     };
-    window.addEventListener('scroll', handleDismiss, true);
-    window.addEventListener('resize', handleDismiss);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('scroll', handleDismiss, true);
-      window.removeEventListener('resize', handleDismiss);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [activeTooltip, hideTooltip]);
+  }, [activeTooltip, hideTooltip, updateTooltipPosition]);
 
   if (actions.length === 0) {
     return <span className="row-actions-empty">—</span>;
@@ -146,11 +160,11 @@ export function RowActions({ actions, ariaLabel }: RowActionsProps) {
         aria-disabled={isDisabled ? 'true' : undefined}
         aria-describedby={isTooltipOpen ? tooltipId : undefined}
         onClick={(event) => handleActionClick(event, action)}
-        onMouseEnter={(event) => showTooltip(action, event.currentTarget)}
+        onMouseEnter={(event) => showTooltip(action, event.currentTarget, false)}
         onMouseLeave={() => {
           setActiveTooltip((prev) => (prev?.key === action.key ? null : prev));
         }}
-        onFocus={(event) => showTooltip(action, event.currentTarget)}
+        onFocus={(event) => showTooltip(action, event.currentTarget, true)}
         onBlur={() => {
           setActiveTooltip((prev) => (prev?.key === action.key ? null : prev));
         }}
