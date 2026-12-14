@@ -5462,12 +5462,64 @@ td {
   margin-bottom: 12px;
 }
 
+.data-table-scroll-wrap {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.data-table-card-embedded .data-table-scroll-wrap {
+  flex: 0 0 auto;
+  min-height: 240px;
+  max-height: 460px;
+}
+
+.attendance-days-scroll-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
 .data-table-scroll {
   flex: 1 1 0%;
   min-height: 320px;
   overflow: auto;
   scrollbar-gutter: stable;
   border-radius: 8px;
+}
+
+@media (max-width: 1023px) {
+  .data-table-scroll-wrap.can-scroll-right::after,
+  .attendance-days-scroll-wrap.can-scroll-right::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    pointer-events: none;
+    z-index: 6;
+    background: linear-gradient(
+      to left,
+      var(--color-surface) 0%,
+      rgba(15, 23, 42, 0.14) 24%,
+      transparent 100%
+    );
+  }
+
+  :root[data-theme='dark'] .data-table-scroll-wrap.can-scroll-right::after,
+  :root[data-theme='dark'] .attendance-days-scroll-wrap.can-scroll-right::after {
+    background: linear-gradient(
+      to left,
+      var(--color-surface) 0%,
+      rgba(0, 0, 0, 0.48) 28%,
+      transparent 100%
+    );
+  }
 }
 
 .data-table-scroll:focus-visible {
@@ -5666,11 +5718,18 @@ td {
 @media print {
   .list-page-layout,
   .data-table-card,
-  .data-table-scroll {
+  .data-table-scroll-wrap,
+  .data-table-scroll,
+  .attendance-days-scroll-wrap {
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
     display: block !important;
+  }
+
+  .data-table-scroll-wrap::after,
+  .attendance-days-scroll-wrap::after {
+    display: none !important;
   }
 }

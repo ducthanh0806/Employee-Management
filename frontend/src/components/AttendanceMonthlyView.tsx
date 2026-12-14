@@ -738,102 +738,108 @@ export function AttendanceDaysTable({
       ) : (
         <>
           <div
-            ref={listScrollRef}
-            className={`${
-              canAdjust
-                ? 'table-wrapper table-wrapper-sticky'
-                : 'table-wrapper table-wrapper-sticky table-no-sticky-last-col'
-            } data-table-scroll attendance-days-scroll${
-              listScrollState.isScrolledLeft ? ' is-scrolled-left' : ''
-            }${listScrollState.canScrollRight ? ' can-scroll-right' : ''}`}
-            tabIndex={0}
-            role="region"
-            aria-label={t('attendance.viewList')}
+            className={`attendance-days-scroll-wrap${
+              listScrollState.canScrollRight ? ' can-scroll-right' : ''
+            }`}
           >
-            <table className="table-tabular">
-              <thead>
-                <tr>
-                  <SortableHeader label={t('attendance.col.date')} field="date" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.col.dayOfWeek')} field="dayOfWeek" sort={sort} onSort={handleSort} />
-                  <SortableHeader label="Check-in" field="checkInTime" sort={sort} onSort={handleSort} />
-                  <SortableHeader label="Check-out" field="checkOutTime" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.col.work')} field="workMinutes" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.col.overtime')} field="overtimeMinutes" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.card.late')} field="lateMinutes" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.card.early')} field="earlyLeaveMinutes" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.col.status')} field="dayState" sort={sort} onSort={handleSort} />
-                  <SortableHeader label={t('attendance.col.note')} field="note" sort={sort} onSort={handleSort} />
-                  {canAdjust && <th>{t('common.actions')}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {pageItems.map((day) => {
-                  const rec = day.record;
-                  const adjustable =
-                    canAdjust && onAdjust && day.date <= todayIso && day.date >= hireDate;
+            <div
+              ref={listScrollRef}
+              className={`${
+                canAdjust
+                  ? 'table-wrapper table-wrapper-sticky'
+                  : 'table-wrapper table-wrapper-sticky table-no-sticky-last-col'
+              } data-table-scroll attendance-days-scroll${
+                listScrollState.isScrolledLeft ? ' is-scrolled-left' : ''
+              }${listScrollState.canScrollRight ? ' can-scroll-right' : ''}`}
+              tabIndex={0}
+              role="region"
+              aria-label={t('attendance.viewList')}
+            >
+              <table className="table-tabular">
+                <thead>
+                  <tr>
+                    <SortableHeader label={t('attendance.col.date')} field="date" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.col.dayOfWeek')} field="dayOfWeek" sort={sort} onSort={handleSort} />
+                    <SortableHeader label="Check-in" field="checkInTime" sort={sort} onSort={handleSort} />
+                    <SortableHeader label="Check-out" field="checkOutTime" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.col.work')} field="workMinutes" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.col.overtime')} field="overtimeMinutes" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.card.late')} field="lateMinutes" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.card.early')} field="earlyLeaveMinutes" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.col.status')} field="dayState" sort={sort} onSort={handleSort} />
+                    <SortableHeader label={t('attendance.col.note')} field="note" sort={sort} onSort={handleSort} />
+                    {canAdjust && <th>{t('common.actions')}</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((day) => {
+                    const rec = day.record;
+                    const adjustable =
+                      canAdjust && onAdjust && day.date <= todayIso && day.date >= hireDate;
 
-                  return (
-                    <tr
-                      key={day.date}
-                      className={day.weekend || day.holiday ? 'row-weekend' : undefined}
-                    >
-                      <td>{formatDate(day.date)}</td>
-                      <td>{t(`attendance.weekday.${day.dayOfWeek}`)}</td>
-                      <td>{rec?.checkInTime ? rec.checkInTime.slice(0, 5) : '—'}</td>
-                      <td>{rec?.checkOutTime ? rec.checkOutTime.slice(0, 5) : '—'}</td>
-                      <td>{rec ? formatMinutesToHours(rec.workMinutes) : '—'}</td>
-                      <td>
-                        {rec && rec.overtimeMinutes > 0
-                          ? formatMinutesToHours(rec.overtimeMinutes)
-                          : '—'}
-                      </td>
-                      <td>{rec && rec.lateMinutes > 0 ? `${rec.lateMinutes}p` : '—'}</td>
-                      <td>{rec && rec.earlyLeaveMinutes > 0 ? `${rec.earlyLeaveMinutes}p` : '—'}</td>
-                      <td>
-                        <span className={`badge ${getDayStateBadgeClass(day.dayState)}`}>
-                          {t(`attendance.state.${day.dayState}`)}
-                        </span>
-                        {isMissingCheckOut(day) && (
-                          <span className="badge badge-missing-checkout" style={{ marginLeft: 4 }}>
-                            {t('attendance.notCheckedOut')}
-                          </span>
-                        )}
-                        {rec?.manualAdjusted && (
-                          <span className="badge badge-muted" style={{ marginLeft: 4 }}>
-                            {t('attendance.manualAdjusted')}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <div>{formatDayNote(day) || (day.personalNote ? '' : '—')}</div>
-                        {day.personalNote && (
-                          <div className="helper-note calendar-list-personal-note">
-                            {day.personalNote}
-                          </div>
-                        )}
-                      </td>
-                      {canAdjust && (
+                    return (
+                      <tr
+                        key={day.date}
+                        className={day.weekend || day.holiday ? 'row-weekend' : undefined}
+                      >
+                        <td>{formatDate(day.date)}</td>
+                        <td>{t(`attendance.weekday.${day.dayOfWeek}`)}</td>
+                        <td>{rec?.checkInTime ? rec.checkInTime.slice(0, 5) : '—'}</td>
+                        <td>{rec?.checkOutTime ? rec.checkOutTime.slice(0, 5) : '—'}</td>
+                        <td>{rec ? formatMinutesToHours(rec.workMinutes) : '—'}</td>
                         <td>
-                          <div className="actions">
-                            {adjustable ? (
-                              <button
-                                type="button"
-                                className="btn btn-outlined btn-sm"
-                                onClick={() => onAdjust(day)}
-                              >
-                                {rec ? t('attendance.editDay') : t('attendance.addDay')}
-                              </button>
-                            ) : (
-                              '—'
-                            )}
-                          </div>
+                          {rec && rec.overtimeMinutes > 0
+                            ? formatMinutesToHours(rec.overtimeMinutes)
+                            : '—'}
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td>{rec && rec.lateMinutes > 0 ? `${rec.lateMinutes}p` : '—'}</td>
+                        <td>{rec && rec.earlyLeaveMinutes > 0 ? `${rec.earlyLeaveMinutes}p` : '—'}</td>
+                        <td>
+                          <span className={`badge ${getDayStateBadgeClass(day.dayState)}`}>
+                            {t(`attendance.state.${day.dayState}`)}
+                          </span>
+                          {isMissingCheckOut(day) && (
+                            <span className="badge badge-missing-checkout" style={{ marginLeft: 4 }}>
+                              {t('attendance.notCheckedOut')}
+                            </span>
+                          )}
+                          {rec?.manualAdjusted && (
+                            <span className="badge badge-muted" style={{ marginLeft: 4 }}>
+                              {t('attendance.manualAdjusted')}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <div>{formatDayNote(day) || (day.personalNote ? '' : '—')}</div>
+                          {day.personalNote && (
+                            <div className="helper-note calendar-list-personal-note">
+                              {day.personalNote}
+                            </div>
+                          )}
+                        </td>
+                        {canAdjust && (
+                          <td>
+                            <div className="actions">
+                              {adjustable ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-outlined btn-sm"
+                                  onClick={() => onAdjust(day)}
+                                >
+                                  {rec ? t('attendance.editDay') : t('attendance.addDay')}
+                                </button>
+                              ) : (
+                                '—'
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <PaginationBar

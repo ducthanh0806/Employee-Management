@@ -125,13 +125,19 @@ export function DataTableCard({
       {header && <div className="data-table-header">{header}</div>}
 
       <div
-        ref={scrollRef}
-        className={scrollClassNames}
-        tabIndex={0}
-        role="region"
-        aria-label={ariaLabel}
+        className={`data-table-scroll-wrap${
+          scrollState.canScrollRight ? ' can-scroll-right' : ''
+        }`}
       >
-        {children}
+        <div
+          ref={scrollRef}
+          className={scrollClassNames}
+          tabIndex={0}
+          role="region"
+          aria-label={ariaLabel}
+        >
+          {children}
+        </div>
       </div>
 
       {footer && <div className="data-table-footer">{footer}</div>}
