@@ -48,7 +48,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @Query("""
             SELECT e FROM Employee e
             WHERE (CAST(:keyword AS string) IS NULL
-                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
               AND (:status IS NULL OR e.status = :status)
             """)
@@ -63,7 +65,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             SELECT e FROM Employee e
             LEFT JOIN e.user u
             WHERE (CAST(:keyword AS string) IS NULL
-                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
               AND (:status IS NULL OR e.status = :status)
               AND (:role IS NULL OR u.role = :role)
@@ -94,7 +98,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @Query("""
             SELECT e FROM Employee e
             WHERE (CAST(:keyword AS string) IS NULL
-                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+                   OR LOWER(e.fullName) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
+                   OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
               AND (:status IS NULL OR e.status = :status)
             ORDER BY e.employeeCode ASC
