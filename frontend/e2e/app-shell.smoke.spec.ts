@@ -164,9 +164,54 @@ test.describe('App Shell Smoke Tests', () => {
       bodyScrollCheck.viewportHeight + 1,
     );
 
-    // Sidebar is pinned; hamburger button is hidden
-    await expect(page.locator('#main-sidebar-nav')).toBeVisible();
-    await expect(page.locator('.topbar-menu-btn')).toBeHidden();
+    // Sidebar is pinned; old collapse button is gone; single ghost toggle is visible in header
+    const sidebar = page.locator('#main-sidebar-nav');
+    const toggleBtn = page.locator('.topbar-sidebar-toggle');
+    await expect(sidebar).toBeVisible();
+    await expect(page.locator('.sidebar-collapse-btn')).toHaveCount(0);
+    await expect(page.locator('.topbar-menu-btn')).toHaveCount(0);
+    await expect(toggleBtn).toHaveCount(1);
+    await expect(toggleBtn).toBeVisible();
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Thu gọn thanh bên');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    const toggleBox = await toggleBtn.boundingBox();
+    expect(toggleBox).not.toBeNull();
+    expect(toggleBox!.width).toBe(36);
+    expect(toggleBox!.height).toBe(36);
+
+    // Hover & focus show portal tooltip; click collapses sidebar to 68px and updates tooltip/aria
+    await toggleBtn.hover();
+    const headerTooltip = page.locator('.topbar-sidebar-tooltip');
+    await expect(headerTooltip).toBeVisible();
+    await expect(headerTooltip).toContainText('Thu gọn thanh bên');
+
+    await toggleBtn.click();
+    await expect(sidebar).toHaveClass(/is-collapsed/);
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Mở rộng thanh bên');
+    await expect(headerTooltip).toContainText('Mở rộng thanh bên');
+    await expect(async () => {
+      const collapsedBox = await sidebar.boundingBox();
+      expect(collapsedBox).not.toBeNull();
+      expect(collapsedBox!.width).toBeLessThanOrEqual(70);
+    }).toPass();
+
+    // Ctrl+B toggles sidebar back open; ignored when typing inside search input
+    await page.keyboard.press('Control+b');
+    await expect(sidebar).not.toHaveClass(/is-collapsed/);
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+
+    const searchInput = page.locator('.toolbar input[type="text"], .filter-bar input[type="text"], input[type="search"]').first();
+    if ((await searchInput.count()) > 0) {
+      await searchInput.focus();
+      await page.keyboard.press('Control+b');
+      await expect(sidebar).not.toHaveClass(/is-collapsed/);
+    }
+
+    // Dismiss tooltip before checking table row tooltips
+    await page.mouse.move(0, 0);
+    await page.locator('h1').click();
+    await expect(headerTooltip).toHaveCount(0);
 
     // Pagination bar is visible inside the viewport without body scrolling
     const pagination = page.locator('.data-table-footer .pagination');
@@ -221,13 +266,19 @@ test.describe('App Shell Smoke Tests', () => {
     await page.locator('.modal-close-btn').click();
     await expect(page.locator('.modal')).toHaveCount(0);
 
-    // Dark mode renders action buttons and tooltip visibly
+    // Dark mode renders action buttons, header toggle, and tooltip visibly across 1280px & 1440px
     await page.evaluate(() => {
       document.documentElement.setAttribute('data-theme', 'dark');
     });
     await firstRowViewBtn.hover();
     await expect(firstRowViewBtn).toBeVisible();
     await expect(tooltip).toBeVisible();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(toggleBtn).toHaveCount(1);
+    await expect(toggleBtn).toBeVisible();
+    await toggleBtn.focus();
+    await expect(headerTooltip).toBeVisible();
   });
 
   test('390px mobile: drawer opens/closes with Esc, resize past 1024px clears overlay, pagination & scroll hint visible', async ({
@@ -240,26 +291,35 @@ test.describe('App Shell Smoke Tests', () => {
     await expect(page.locator('h1')).toContainText('Nhân viên');
     await expect(page.locator('tbody tr')).toHaveCount(10);
 
-    const menuBtn = page.locator('.topbar-menu-btn');
-    await expect(menuBtn).toBeVisible();
+    const toggleBtn = page.locator('.topbar-sidebar-toggle');
+    await expect(toggleBtn).toHaveCount(1);
+    await expect(toggleBtn).toBeVisible();
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Mở menu');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
 
     // Open drawer and dismiss with Escape
-    await menuBtn.click();
+    await toggleBtn.click();
     await expect(page.locator('#main-sidebar-nav.open')).toBeVisible();
     await expect(page.locator('.sidebar-backdrop')).toBeVisible();
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Đóng menu');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#main-sidebar-nav.open')).toHaveCount(0);
     await expect(page.locator('.sidebar-backdrop')).toHaveCount(0);
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Mở menu');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Re-open drawer then resize across 1024px breakpoint -> overlay must clear cleanly
-    await menuBtn.click();
+    // Re-open drawer then resize across 1024px breakpoint -> overlay must clear cleanly and toggle switches to pinned mode
+    await toggleBtn.click();
     await expect(page.locator('.sidebar-backdrop')).toBeVisible();
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator('.sidebar-backdrop')).toHaveCount(0);
     await expect(page.locator('#main-sidebar-nav.open')).toHaveCount(0);
     await expect(page.locator('#main-sidebar-nav')).toBeVisible();
+    await expect(toggleBtn).toHaveAttribute('aria-label', 'Thu gọn thanh bên');
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
     // Return to 390px -> drawer stays closed, no stuck overlay, scroll hint & pagination intact
     await page.setViewportSize({ width: 390, height: 844 });

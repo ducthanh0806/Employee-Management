@@ -4097,33 +4097,6 @@ td {
   letter-spacing: -0.01em;
 }
 
-.sidebar-collapse-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
-}
-
-.sidebar-collapse-btn:hover {
-  background: var(--color-surface-container);
-  color: var(--color-on-surface);
-  border-color: var(--color-outline-variant);
-}
-
-.sidebar-collapse-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-}
-
 .sidebar-close-btn {
   display: inline-flex;
   align-items: center;
@@ -4348,14 +4321,53 @@ td {
   padding: 8px 24px;
 }
 
-.topbar-menu-btn {
+.topbar-sidebar-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.topbar-sidebar-toggle:hover,
+.topbar-sidebar-toggle:focus-visible {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+}
+
+.topbar-sidebar-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.topbar-sidebar-toggle-icon {
+  transition: transform 180ms ease;
+}
+
+.topbar-sidebar-toggle.is-collapsed .topbar-sidebar-toggle-icon,
+.topbar-sidebar-toggle.is-drawer-open .topbar-sidebar-toggle-icon {
+  transform: scaleX(-1);
+}
+
+@media (pointer: coarse) {
+  .topbar-sidebar-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .topbar-right {
@@ -4429,10 +4441,9 @@ td {
   }
 
   .app-sidebar.is-collapsed .sidebar-header {
-    flex-direction: column;
     justify-content: center;
     padding: 10px 8px;
-    gap: 8px;
+    gap: 0;
   }
 
   .app-sidebar.is-collapsed .sidebar-brand {
@@ -4476,12 +4487,7 @@ td {
     padding: 8px;
   }
 
-  .sidebar-collapse-btn {
-    display: inline-flex;
-  }
-
   .sidebar-close-btn,
-  .topbar-menu-btn,
   .sidebar-backdrop {
     display: none !important;
   }
@@ -4500,7 +4506,8 @@ td {
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
   .sidebar-nav-item,
-  .sidebar-collapse-btn,
+  .topbar-sidebar-toggle,
+  .topbar-sidebar-toggle-icon,
   .sidebar-profile-btn,
   .sidebar-profile-chevron {
     transition: none !important;

@@ -1,7 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isEditableShortcutTarget,
+  isSidebarToggleShortcut,
   readSidebarCollapsed,
+  resolveSidebarToggleState,
   SIDEBAR_COLLAPSED_STORAGE_KEY,
   writeSidebarCollapsed,
 } from '../sidebarState.ts';
@@ -70,6 +73,57 @@ describe('sidebarState utilities', () => {
     assert.equal(readSidebarCollapsed(brokenStorage), false);
     assert.equal(writeSidebarCollapsed(true, brokenStorage), false);
     assert.equal(writeSidebarCollapsed(true, null), false);
+  });
+
+  it('resolves pinned vs drawer toggle state and label keys by breakpoint', () => {
+    assert.deepEqual(
+      resolveSidebarToggleState({ isDesktop: true, sidebarCollapsed: false, drawerOpen: false }),
+      { mode: 'pinned', expanded: true, labelKey: 'nav.collapseSidebar' },
+    );
+    assert.deepEqual(
+      resolveSidebarToggleState({ isDesktop: true, sidebarCollapsed: true, drawerOpen: false }),
+      { mode: 'pinned', expanded: false, labelKey: 'nav.expandSidebar' },
+    );
+    assert.deepEqual(
+      resolveSidebarToggleState({ isDesktop: false, sidebarCollapsed: true, drawerOpen: false }),
+      { mode: 'drawer', expanded: false, labelKey: 'nav.openMenu' },
+    );
+    assert.deepEqual(
+      resolveSidebarToggleState({ isDesktop: false, sidebarCollapsed: false, drawerOpen: true }),
+      { mode: 'drawer', expanded: true, labelKey: 'nav.closeMenu' },
+    );
+  });
+
+  it('ignores shortcuts inside input, textarea, select, and contenteditable targets', () => {
+    assert.equal(isEditableShortcutTarget(null), false);
+    assert.equal(isEditableShortcutTarget({ tagName: 'BUTTON' }), false);
+    assert.equal(isEditableShortcutTarget({ tagName: 'input' }), true);
+    assert.equal(isEditableShortcutTarget({ tagName: 'TEXTAREA' }), true);
+    assert.equal(isEditableShortcutTarget({ tagName: 'SELECT' }), true);
+    assert.equal(isEditableShortcutTarget({ tagName: 'DIV', isContentEditable: true }), true);
+    assert.equal(
+      isEditableShortcutTarget({
+        tagName: 'DIV',
+        getAttribute: (name) => (name === 'contenteditable' ? 'true' : null),
+      }),
+      true,
+    );
+    assert.equal(
+      isEditableShortcutTarget({
+        tagName: 'SPAN',
+        closest: (selector) => (selector.includes('contenteditable') ? {} : null),
+      }),
+      true,
+    );
+  });
+
+  it('matches Ctrl+B and Cmd+B without Alt/Shift modifiers', () => {
+    assert.equal(isSidebarToggleShortcut({ key: 'b', ctrlKey: true }), true);
+    assert.equal(isSidebarToggleShortcut({ key: 'B', metaKey: true }), true);
+    assert.equal(isSidebarToggleShortcut({ key: 'b', ctrlKey: true, shiftKey: true }), false);
+    assert.equal(isSidebarToggleShortcut({ key: 'b', ctrlKey: true, altKey: true }), false);
+    assert.equal(isSidebarToggleShortcut({ key: 'b' }), false);
+    assert.equal(isSidebarToggleShortcut({ key: 'k', ctrlKey: true }), false);
   });
 });
 

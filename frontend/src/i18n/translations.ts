@@ -84,8 +84,10 @@ const vi: TranslationDict = {
   'nav.myLeave': 'Nghỉ phép',
   'nav.myPayroll': 'Phiếu lương',
   'nav.myProfile': 'Hồ sơ của tôi',
-  'nav.collapseSidebar': 'Thu gọn thanh điều hướng',
-  'nav.expandSidebar': 'Mở rộng thanh điều hướng',
+  'nav.collapseSidebar': 'Thu gọn thanh bên',
+  'nav.expandSidebar': 'Mở rộng thanh bên',
+  'nav.openMenu': 'Mở menu',
+  'nav.closeMenu': 'Đóng menu',
   'nav.pendingCount': '{count} chờ xử lý',
 
   'login.subtitle': 'Đăng nhập hệ thống bằng mã nhân viên của bạn',
@@ -645,6 +647,8 @@ const en: TranslationDict = {
   'nav.myProfile': 'My Profile',
   'nav.collapseSidebar': 'Collapse sidebar',
   'nav.expandSidebar': 'Expand sidebar',
+  'nav.openMenu': 'Open menu',
+  'nav.closeMenu': 'Close menu',
   'nav.pendingCount': '{count} pending',
 
   'login.subtitle': 'Sign in with your employee code',
@@ -1160,6 +1164,8 @@ const fr: TranslationDict = {
   'nav.myProfile': 'Mon profil',
   'nav.collapseSidebar': 'Réduire le menu',
   'nav.expandSidebar': 'Développer le menu',
+  'nav.openMenu': 'Ouvrir le menu',
+  'nav.closeMenu': 'Fermer le menu',
   'nav.pendingCount': '{count} en attente',
 
   'login.subtitle': 'Connectez-vous avec votre code employé',
@@ -1674,6 +1680,8 @@ const zh: TranslationDict = {
   'nav.myProfile': '个人资料',
   'nav.collapseSidebar': '收起侧边栏',
   'nav.expandSidebar': '展开侧边栏',
+  'nav.openMenu': '打开菜单',
+  'nav.closeMenu': '关闭菜单',
   'nav.pendingCount': '{count} 待处理',
 
   'login.subtitle': '请使用员工编号登录系统',
@@ -2188,6 +2196,8 @@ const ja: TranslationDict = {
   'nav.myProfile': 'マイプロフィール',
   'nav.collapseSidebar': 'サイドバーを折りたたむ',
   'nav.expandSidebar': 'サイドバーを展開',
+  'nav.openMenu': 'メニューを開く',
+  'nav.closeMenu': 'メニューを閉じる',
   'nav.pendingCount': '{count} 件未処理',
 
   'login.subtitle': '社員コードでサインインしてください',

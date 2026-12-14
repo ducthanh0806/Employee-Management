@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   createDepartment,
@@ -13,6 +14,7 @@ import {
 import { fetchLeavesForApproval } from './api/leaveApi';
 import { NOTIFICATIONS_REFRESH_EVENT } from './api/notificationApi';
 import { fetchPasswordResetRequests } from './api/passwordApi';
+import { PanelLeftIcon } from './components/ActionIcons';
 import { AppPreferencesControls } from './components/AppPreferencesControls';
 import { CatalogManagementPage } from './components/CatalogManagementPage';
 import { NotificationBell } from './components/NotificationBell';
@@ -20,7 +22,14 @@ import { ProfileAvatar } from './components/ProfileAvatar';
 import { SidebarNav } from './components/SidebarNav';
 import { useAuth } from './context/AuthContext';
 import { useLanguage } from './context/LanguageContext';
-import { readSidebarCollapsed, writeSidebarCollapsed } from './utils/sidebarState';
+import {
+  isEditableShortcutTarget,
+  isSidebarToggleShortcut,
+  readSidebarCollapsed,
+  resolveSidebarToggleState,
+  writeSidebarCollapsed,
+} from './utils/sidebarState';
+import { computeTooltipPosition } from './utils/rowActions';
 import { formatDocumentTitle, resolveRouteTitleKey } from './utils/pageTitle';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
@@ -70,7 +79,15 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => readSidebarCollapsed());
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [pendingPasswordCount, setPendingPasswordCount] = useState(0);
+  const [toggleTooltipOpen, setToggleTooltipOpen] = useState(false);
+  const [toggleTooltipCoords, setToggleTooltipCoords] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
   const contentRef = useRef<HTMLElement | null>(null);
+  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
+  const toggleTooltipRef = useRef<HTMLDivElement | null>(null);
+  const toggleTooltipId = useId();
 
   const isAdmin = user?.role === 'ADMIN';
   const isManager = user?.role === 'MANAGER';
@@ -231,13 +248,83 @@ export function App() {
     };
   }, [loadSidebarBadges, user, mustChangePassword, isAdmin, isManager]);
 
-  const toggleSidebarCollapsed = () => {
+  const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
       writeSidebarCollapsed(next);
       return next;
     });
-  };
+  }, []);
+
+  const toggleSidebarControl = useCallback(() => {
+    if (isDesktop) {
+      toggleSidebarCollapsed();
+    } else {
+      setNavOpen((prev) => !prev);
+    }
+  }, [isDesktop, toggleSidebarCollapsed]);
+
+  const toggleState = resolveSidebarToggleState({
+    isDesktop,
+    sidebarCollapsed: effectiveCollapsed,
+    drawerOpen,
+  });
+  const toggleLabel = t(toggleState.labelKey);
+
+  useEffect(() => {
+    if (!user || mustChangePassword) return;
+    const handleShortcutKeyDown = (event: KeyboardEvent) => {
+      if (isEditableShortcutTarget(event.target)) return;
+      if (isSidebarToggleShortcut(event)) {
+        event.preventDefault();
+        toggleSidebarControl();
+      }
+    };
+    document.addEventListener('keydown', handleShortcutKeyDown);
+    return () => document.removeEventListener('keydown', handleShortcutKeyDown);
+  }, [user, mustChangePassword, toggleSidebarControl]);
+
+  const repositionToggleTooltip = useCallback(() => {
+    if (!toggleBtnRef.current || !toggleTooltipRef.current || typeof window === 'undefined') {
+      return;
+    }
+    const triggerRect = toggleBtnRef.current.getBoundingClientRect();
+    const tooltipRect = toggleTooltipRef.current.getBoundingClientRect();
+    const pos = computeTooltipPosition({
+      triggerRect,
+      tooltipWidth: tooltipRect.width > 0 ? tooltipRect.width : 150,
+      tooltipHeight: tooltipRect.height > 0 ? tooltipRect.height : 32,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    });
+    setToggleTooltipCoords({ top: pos.top, left: pos.left });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!toggleTooltipOpen) {
+      setToggleTooltipCoords(null);
+      return;
+    }
+    repositionToggleTooltip();
+  }, [toggleTooltipOpen, toggleLabel, repositionToggleTooltip]);
+
+  useEffect(() => {
+    if (!toggleTooltipOpen) return;
+    const hide = () => setToggleTooltipOpen(false);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        hide();
+      }
+    };
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [toggleTooltipOpen]);
 
   const handleCreateDepartment = async (payload: DepartmentRequest) => {
     await createDepartment(payload);
@@ -566,37 +653,6 @@ export function App() {
 
           <button
             type="button"
-            className="sidebar-collapse-btn"
-            onClick={toggleSidebarCollapsed}
-            aria-label={
-              effectiveCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')
-            }
-            title={
-              effectiveCollapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')
-            }
-            aria-expanded={!effectiveCollapsed}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              {effectiveCollapsed ? (
-                <polyline points="9 18 15 12 9 6" />
-              ) : (
-                <polyline points="15 18 9 12 15 6" />
-              )}
-            </svg>
-          </button>
-
-          <button
-            type="button"
             className="btn btn-outlined btn-sm sidebar-close-btn"
             onClick={() => setNavOpen(false)}
             aria-label={t('common.close')}
@@ -718,28 +774,42 @@ export function App() {
       <div className="app-main">
         <header className="app-topbar no-print">
           <button
+            ref={toggleBtnRef}
             type="button"
-            className={`btn btn-outlined btn-sm topbar-menu-btn${drawerOpen ? ' open' : ''}`}
-            onClick={() => setNavOpen((prev) => !prev)}
-            aria-label={t('nav.menuLabel')}
-            aria-expanded={drawerOpen}
+            className={`topbar-sidebar-toggle${effectiveCollapsed ? ' is-collapsed' : ''}${
+              drawerOpen ? ' is-drawer-open' : ''
+            }`}
+            onClick={toggleSidebarControl}
+            aria-label={toggleLabel}
+            aria-expanded={toggleState.expanded}
             aria-controls="main-sidebar-nav"
-            title={t('nav.menuLabel')}
+            aria-describedby={toggleTooltipOpen ? toggleTooltipId : undefined}
+            onMouseEnter={() => setToggleTooltipOpen(true)}
+            onMouseLeave={() => setToggleTooltipOpen(false)}
+            onFocus={() => setToggleTooltipOpen(true)}
+            onBlur={() => setToggleTooltipOpen(false)}
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
+            <PanelLeftIcon size={18} className="topbar-sidebar-toggle-icon" />
           </button>
+
+          {toggleTooltipOpen &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                ref={toggleTooltipRef}
+                id={toggleTooltipId}
+                role="tooltip"
+                className="row-action-tooltip topbar-sidebar-tooltip"
+                style={
+                  toggleTooltipCoords
+                    ? { top: toggleTooltipCoords.top, left: toggleTooltipCoords.left, opacity: 1 }
+                    : { top: -9999, left: -9999, opacity: 0 }
+                }
+              >
+                {toggleLabel}
+              </div>,
+              document.body,
+            )}
 
           <div className="topbar-right">
             <AppPreferencesControls />

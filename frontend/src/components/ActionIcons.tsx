@@ -133,3 +133,12 @@ export function BanIcon({ size, ...props }: ActionIconProps) {
     </svg>
   );
 }
+
+export function PanelLeftIcon({ size, ...props }: ActionIconProps) {
+  return (
+    <svg {...baseSvgProps(size, props)}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+    </svg>
+  );
+}
