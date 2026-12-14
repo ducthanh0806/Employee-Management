@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.company.employeemanagement.entity.AppUser;
 import com.company.employeemanagement.entity.Department;
 import com.company.employeemanagement.entity.Employee;
 import com.company.employeemanagement.entity.EmployeeStatus;
@@ -15,6 +16,8 @@ import com.company.employeemanagement.entity.LeaveRequest;
 import com.company.employeemanagement.entity.LeaveStatus;
 import com.company.employeemanagement.entity.LeaveType;
 import com.company.employeemanagement.entity.Position;
+import com.company.employeemanagement.entity.Role;
+import com.company.employeemanagement.repository.AppUserRepository;
 import com.company.employeemanagement.repository.AttendanceRecordRepository;
 import com.company.employeemanagement.repository.DepartmentRepository;
 import com.company.employeemanagement.repository.EmployeeRepository;
@@ -62,6 +65,9 @@ class LeaveBulkApproveIntegrationTest {
 
     @Autowired
     private PositionRepository positionRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
 
     @BeforeEach
     void setUp() {
@@ -212,5 +218,54 @@ class LeaveBulkApproveIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("ids", List.of(req.getId())))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void managerCannotBulkApproveAnotherManagerInSameDepartment() throws Exception {
+        Employee mgr1 = employeeRepository.findByEmployeeCodeIgnoreCase("MGR001").orElseThrow();
+        Position pos = positionRepository.findAll().stream().findFirst().orElseThrow();
+        Employee peerManager = ensureEmployee(
+                "BLKMGR2", "Quản lý Đồng cấp", "blkmgr2@company.vn", mgr1.getDepartment(), pos);
+        appUserRepository.findByUsernameIgnoreCase("BLKMGR2").orElseGet(() -> {
+            AppUser user = new AppUser();
+            user.setUsername("BLKMGR2");
+            user.setPasswordHash("$2a$10$dummyhashforintegrationtest0000000000000000000000000");
+            user.setRole(Role.MANAGER);
+            user.setEmployee(peerManager);
+            user.setDisplayName(peerManager.getFullName());
+            user.setEnabled(true);
+            return appUserRepository.save(user);
+        });
+
+        LeaveRequest peerManagerRequest = createLeave(peerManager, LocalDate.of(2026, 12, 11), LeaveStatus.PENDING);
+        String mgrToken = login("MGR001", "MGR001");
+
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .header("Authorization", "Bearer " + mgrToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of(peerManagerRequest.getId())))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.succeeded").value(0))
+                .andExpect(jsonPath("$.failed").value(1))
+                .andExpect(jsonPath("$.results[0].success").value(false));
+
+        assertThat(leaveRequestRepository.findById(peerManagerRequest.getId()).orElseThrow().getStatus())
+                .isEqualTo(LeaveStatus.PENDING);
+    }
+
+    @Test
+    void bulkApproveRejectsEmptyIdsAndUnauthenticatedRequests() throws Exception {
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of(1L)))))
+                .andExpect(status().isUnauthorized());
+
+        String adminToken = login("ADMIN001", "ADMIN001");
+        mockMvc.perform(put("/api/leave/bulk-approve")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("ids", List.of()))))
+                .andExpect(status().isBadRequest());
     }
 }
