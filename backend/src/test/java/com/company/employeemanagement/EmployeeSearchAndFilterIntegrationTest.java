@@ -1,6 +1,9 @@
 package com.company.employeemanagement;
 
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -106,5 +109,44 @@ class EmployeeSearchAndFilterIntegrationTest {
                         .param("keyword", "QUANGHAI.UNIQUE@company"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].employeeCode", hasItem("SRCH901")));
+    }
+
+    @Test
+    void filterEmployeesByPositionIdRespectsAdminAndManagerScope() throws Exception {
+        var departments = departmentRepository.findAll();
+        var positions = positionRepository.findAll();
+        Department itDept = departments.stream()
+                .filter(d -> "IT".equals(d.getCode()))
+                .findFirst()
+                .orElse(departments.get(0));
+        Department otherDept = departments.stream()
+                .filter(d -> !d.getId().equals(itDept.getId()))
+                .findFirst()
+                .orElse(itDept);
+        Position posA = positions.get(0);
+        Position posB = positions.size() > 1 ? positions.get(1) : positions.get(0);
+
+        ensureEmployee("POSFLT1", "Nhân viên Chức vụ A", "posa@company.vn", itDept, posA);
+        if (!posA.getId().equals(posB.getId())) {
+            ensureEmployee("POSFLT2", "Nhân viên Chức vụ B", "posb@company.vn", otherDept, posB);
+        }
+
+        String adminToken = login("ADMIN001", "ADMIN001");
+        mockMvc.perform(get("/api/employees")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .param("positionId", String.valueOf(posA.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].employeeCode", hasItem("POSFLT1")))
+                .andExpect(jsonPath("$.content[*].positionId", everyItem(is(posA.getId().intValue()))));
+
+        if (!itDept.getId().equals(otherDept.getId())) {
+            String mgrToken = login("MGR001", "MGR001");
+            mockMvc.perform(get("/api/employees")
+                            .header("Authorization", "Bearer " + mgrToken)
+                            .param("positionId", String.valueOf(posA.getId())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content[*].departmentId", everyItem(is(itDept.getId().intValue()))))
+                    .andExpect(jsonPath("$.content[*].employeeCode", not(hasItem("POSFLT2"))));
+        }
     }
 }

@@ -52,13 +52,23 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
                    OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
                    OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
+              AND (:positionId IS NULL OR e.position.id = :positionId)
               AND (:status IS NULL OR e.status = :status)
             """)
     Page<Employee> search(
             @Param("keyword") String keyword,
             @Param("departmentId") Long departmentId,
+            @Param("positionId") Long positionId,
             @Param("status") EmployeeStatus status,
             Pageable pageable);
+
+    default Page<Employee> search(
+            String keyword,
+            Long departmentId,
+            EmployeeStatus status,
+            Pageable pageable) {
+        return search(keyword, departmentId, null, status, pageable);
+    }
 
     @EntityGraph(attributePaths = {"department", "position", "user"})
     @Query("""
@@ -69,12 +79,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
                    OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
                    OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
+              AND (:positionId IS NULL OR e.position.id = :positionId)
               AND (:status IS NULL OR e.status = :status)
               AND (:role IS NULL OR u.role = :role)
             """)
     Page<Employee> searchWithRole(
             @Param("keyword") String keyword,
             @Param("departmentId") Long departmentId,
+            @Param("positionId") Long positionId,
             @Param("status") EmployeeStatus status,
             @Param("role") Role role,
             Pageable pageable);
@@ -102,11 +114,13 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
                    OR LOWER(e.employeeCode) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
                    OR LOWER(COALESCE(e.email, '')) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
               AND (:departmentId IS NULL OR e.department.id = :departmentId)
+              AND (:positionId IS NULL OR e.position.id = :positionId)
               AND (:status IS NULL OR e.status = :status)
             ORDER BY e.employeeCode ASC
             """)
     List<Employee> searchForExport(
             @Param("keyword") String keyword,
             @Param("departmentId") Long departmentId,
+            @Param("positionId") Long positionId,
             @Param("status") EmployeeStatus status);
 }

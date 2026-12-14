@@ -88,11 +88,20 @@ public class EmployeeExportService {
     }
 
     public ExportFileResult exportExcel(String keyword, Long departmentId, EmployeeStatus status) {
-        return exportExcel(keyword, departmentId, status, false);
+        return exportExcel(keyword, departmentId, null, status, false);
     }
 
     public ExportFileResult exportExcel(
             String keyword, Long departmentId, EmployeeStatus status, boolean includeDepartmentChart) {
+        return exportExcel(keyword, departmentId, null, status, includeDepartmentChart);
+    }
+
+    public ExportFileResult exportExcel(
+            String keyword,
+            Long departmentId,
+            Long positionId,
+            EmployeeStatus status,
+            boolean includeDepartmentChart) {
         CustomUserDetails currentUser = SecurityUtils.getCurrentUser();
         Long effectiveDepartmentId = departmentId;
 
@@ -108,7 +117,7 @@ public class EmployeeExportService {
 
         String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
         List<Employee> employees = employeeRepository.searchForExport(
-                normalizedKeyword, effectiveDepartmentId, status);
+                normalizedKeyword, effectiveDepartmentId, positionId, status);
         List<DepartmentHeadcountResponse> departmentStats = includeDepartmentChart
                 ? dashboardService.getActiveHeadcountByDepartment()
                 : null;

@@ -121,6 +121,7 @@ export async function fetchCurrentUser(): Promise<AuthUser> {
 export interface EmployeeSearchParams {
   keyword?: string;
   departmentId?: number;
+  positionId?: number;
   status?: EmployeeStatus;
   role?: Role;
   page?: number;
@@ -134,6 +135,7 @@ export async function fetchEmployees(
   const query = new URLSearchParams();
   if (params.keyword?.trim()) query.set('keyword', params.keyword.trim());
   if (params.departmentId) query.set('departmentId', String(params.departmentId));
+  if (params.positionId) query.set('positionId', String(params.positionId));
   if (params.status) query.set('status', params.status);
   if (params.role) query.set('role', params.role);
   query.set('page', String(params.page ?? 0));

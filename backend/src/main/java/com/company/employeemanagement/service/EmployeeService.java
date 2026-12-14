@@ -76,7 +76,12 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public Page<EmployeeResponse> search(
-            String keyword, Long departmentId, EmployeeStatus status, Role role, Pageable pageable) {
+            String keyword,
+            Long departmentId,
+            Long positionId,
+            EmployeeStatus status,
+            Role role,
+            Pageable pageable) {
         CustomUserDetails currentUser = SecurityUtils.getCurrentUser();
         Long effectiveDepartmentId = departmentId;
         Role effectiveRole = role;
@@ -95,7 +100,13 @@ public class EmployeeService {
         String normalizedKeyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
         boolean includeBaseSalary = currentUser.getRole() == Role.ADMIN;
         return employeeRepository
-                .searchWithRole(normalizedKeyword, effectiveDepartmentId, status, effectiveRole, pageable)
+                .searchWithRole(
+                        normalizedKeyword,
+                        effectiveDepartmentId,
+                        positionId,
+                        status,
+                        effectiveRole,
+                        pageable)
                 .map(emp -> toResponse(emp, includeBaseSalary));
     }
 

@@ -46,10 +46,11 @@ public class EmployeeController {
     public Page<EmployeeResponse> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long positionId,
             @RequestParam(required = false) EmployeeStatus status,
             @RequestParam(required = false) Role role,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return employeeService.search(keyword, departmentId, status, role, pageable);
+        return employeeService.search(keyword, departmentId, positionId, status, role, pageable);
     }
 
     @GetMapping("/admin-accounts")
@@ -71,10 +72,12 @@ public class EmployeeController {
     public ResponseEntity<byte[]> exportExcel(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long positionId,
             @RequestParam(required = false) EmployeeStatus status,
             @RequestParam(defaultValue = "false") boolean includeDepartmentChart) {
         EmployeeExportService.ExportFileResult file =
-                employeeExportService.exportExcel(keyword, departmentId, status, includeDepartmentChart);
+                employeeExportService.exportExcel(
+                        keyword, departmentId, positionId, status, includeDepartmentChart);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.filename() + "\"")

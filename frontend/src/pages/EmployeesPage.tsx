@@ -59,6 +59,7 @@ export function EmployeesPage({
     isManager && user?.departmentId != null
       ? String(user.departmentId)
       : searchParams.get('departmentId') ?? '';
+  const positionId = searchParams.get('positionId') ?? '';
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
@@ -90,9 +91,11 @@ export function EmployeesPage({
     setError(null);
     try {
       const parsedDeptId = departmentId ? Number(departmentId) : undefined;
+      const parsedPosId = positionId ? Number(positionId) : undefined;
       const data = await fetchEmployees({
         keyword,
         departmentId: parsedDeptId && !Number.isNaN(parsedDeptId) ? parsedDeptId : undefined,
+        positionId: parsedPosId && !Number.isNaN(parsedPosId) ? parsedPosId : undefined,
         status: status || undefined,
         role: isAdmin && roleFilter ? roleFilter : undefined,
         page,
@@ -115,7 +118,7 @@ export function EmployeesPage({
     } finally {
       setLoading(false);
     }
-  }, [keyword, departmentId, status, isAdmin, roleFilter, page, pageSize, sort]);
+  }, [keyword, departmentId, positionId, status, isAdmin, roleFilter, page, pageSize, sort]);
 
   useEffect(() => {
     loadEmployees();
@@ -140,6 +143,17 @@ export function EmployeesPage({
       nextParams.set('departmentId', nextDepartmentId);
     } else {
       nextParams.delete('departmentId');
+    }
+    setSearchParams(nextParams);
+    setPage(0);
+  };
+
+  const handlePositionChange = (nextPositionId: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPositionId) {
+      nextParams.set('positionId', nextPositionId);
+    } else {
+      nextParams.delete('positionId');
     }
     setSearchParams(nextParams);
     setPage(0);
@@ -209,9 +223,11 @@ export function EmployeesPage({
     setError(null);
     try {
       const parsedDeptId = departmentId ? Number(departmentId) : undefined;
+      const parsedPosId = positionId ? Number(positionId) : undefined;
       const result = await exportEmployees({
         keyword,
         departmentId: parsedDeptId && !Number.isNaN(parsedDeptId) ? parsedDeptId : undefined,
+        positionId: parsedPosId && !Number.isNaN(parsedPosId) ? parsedPosId : undefined,
         status: status || undefined,
       });
       triggerBlobDownload(result.blob, result.filename);
@@ -289,6 +305,15 @@ export function EmployeesPage({
             onChange={handleDepartmentChange}
           />
           <CustomSelect
+            value={positionId}
+            ariaLabel={t('common.allPositions')}
+            options={[
+              { value: '', label: t('common.allPositions') },
+              ...positions.map((p) => ({ value: String(p.id), label: p.name })),
+            ]}
+            onChange={handlePositionChange}
+          />
+          <CustomSelect
             value={status}
             ariaLabel={t('common.allStatuses')}
             options={[
@@ -356,7 +381,7 @@ export function EmployeesPage({
 
       <DataTableCard
         ariaLabel={t('employees.title')}
-        scrollResetKey={`${page}-${pageSize}-${keyword}-${departmentId}-${status}-${roleFilter}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
+        scrollResetKey={`${page}-${pageSize}-${keyword}-${departmentId}-${positionId}-${status}-${roleFilter}-${sort?.field ?? ''}-${sort?.direction ?? ''}`}
         footer={
           <PaginationBar
             page={page}

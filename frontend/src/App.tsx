@@ -468,6 +468,7 @@ export function App() {
                   onCreate={handleCreatePosition}
                   onUpdate={handleUpdatePosition}
                   onDelete={handleDeletePosition}
+                  onViewEmployees={(pos) => navigate(`/employees?positionId=${pos.id}`)}
                   importType="positions"
                   onImportSuccess={loadMetadata}
                 />
